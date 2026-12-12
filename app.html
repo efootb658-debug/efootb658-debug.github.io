@@ -1084,36 +1084,50 @@ document.documentElement.style.backgroundColor=c;})();</script>
     .fd-act svg { width: 19px; height: 19px; }
     .fd-act.liked { color: var(--accent-red); }
     .fd-act.on { color: var(--text-strong); }
-    .fd-comments {
-      margin-top: 8px;
-      padding-left: 12px;
-      border-left: 1.5px solid var(--border-light);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    /* Komentar ala Threads: avatar per komentar + garis thread halus yang tersambung ke kotak balas */
+    .fd-comments { margin-top: 12px; display: flex; flex-direction: column; }
+    .fd-cm { display: flex; gap: 10px; animation: fdCmIn .28s ease both; }
+    @keyframes fdCmIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .fd-cm-rail { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+    .fd-cm-rail::after {
+      content: '';
+      flex: 1;
+      width: 2px;
+      margin: 6px 0 6px;
+      border-radius: 2px;
+      background: var(--border-light);
+      background: color-mix(in srgb, var(--text-muted) 32%, transparent);
     }
-    .fd-comment { font-size: 13.5px; line-height: 1.45; color: var(--text-primary); }
-    .fd-comment b { font-weight: 600; color: var(--text-strong); margin-right: 5px; }
-    .fd-comment-form { display: flex; align-items: center; gap: 8px; }
+    .fd-cm-av { width: 28px; height: 28px; font-size: 10.5px; }
+    .fd-cm-main { flex: 1; min-width: 0; padding-bottom: 14px; }
+    .fd-cm-top { display: flex; align-items: baseline; gap: 6px; line-height: 1.3; font-size: 13.5px; }
+    .fd-cm-time { font-size: 12px; color: var(--text-muted); }
+    .fd-cm-text { font-size: 14px; line-height: 1.45; color: var(--text-primary); margin-top: 1px; word-break: break-word; }
+    .fd-comment-form { display: flex; align-items: center; gap: 10px; }
     .fd-comment-input {
       flex: 1;
       min-width: 0;
       border: none;
-      border-bottom: 1px solid var(--border-light);
-      background: transparent;
+      background: var(--bg-subtle);
       color: var(--text-primary);
-      font-size: 13.5px;
-      padding: 6px 0;
+      font-size: 14px;
+      padding: 9px 15px;
+      border-radius: 999px;
       outline: none;
     }
-    .fd-comment-input:focus { border-bottom-color: var(--accent-blue); }
+    .fd-comment-input::placeholder { color: var(--text-muted); }
     .fd-comment-send {
       border: none;
       background: none;
-      color: var(--accent-blue);
-      font-size: 13px;
+      color: var(--text-muted);
+      font-size: 14px;
       font-weight: 600;
+      padding: 6px 4px;
+      opacity: .7;
+      transition: color .15s ease, opacity .15s ease;
     }
+    .fd-comment-send.on { color: var(--accent-blue); opacity: 1; }
+    @media (prefers-reduced-motion: reduce) { .fd-cm { animation: none; } }
     .fd-menu {
       position: absolute;
       top: 50px;
@@ -3391,9 +3405,9 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
   backdrop-filter:blur(14px) saturate(180%);-webkit-backdrop-filter:blur(14px) saturate(180%);
   border:1.25px solid rgba(255,255,255,.6);box-shadow:0 4px 14px -4px rgba(15,23,42,.1),inset 0 1px 2px rgba(255,255,255,.7);}
 #appShell.dark-theme .gc-typing{color:#E5E7EB;background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(15,23,42,.3));border-color:rgba(255,255,255,.2);box-shadow:0 6px 16px -4px rgba(0,0,0,.4),inset 0 1px 2px rgba(255,255,255,.2);}
-.gc-typing i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.4;animation:gcDot 1.6s ease-in-out infinite;}
-.gc-typing i:nth-child(2){animation-delay:.14s;}
-.gc-typing i:nth-child(3){animation-delay:.28s;}
+.gc-typing i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.4;animation:gcDot 1.3s ease-in-out infinite;}
+.gc-typing i:nth-child(2){animation-delay:.17s;}
+.gc-typing i:nth-child(3){animation-delay:.34s;}
 .gc-typing i:nth-child(4){animation-delay:.42s;}
 .gc-typing i:nth-child(5){animation-delay:.56s;}
 @keyframes gcDot{0%,55%,100%{transform:translateY(0);opacity:.35;}27%{transform:translateY(-3.5px);opacity:.85;}}
@@ -3559,7 +3573,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
               <div onclick="viewMyOrCreateStory()" class="tactile-row" style="display:flex; align-items:center; gap:12px; padding:8px; border-radius:14px;">
                 <div style="position:relative;">
                   <div id="myStatusRing" class="story-ring-green">
-                    <div id="myStatusAvatar" class="avatar-circle" style="width:48px; height:48px; background:linear-gradient(135deg,#2563EB,#60A5FA); border:2px solid var(--bg-card);">Gi</div>
+                    <div id="myStatusAvatar" class="avatar-circle" style="width:48px; height:48px; background:linear-gradient(135deg,#2563EB,#60A5FA); border:2px solid var(--bg-card);">?</div>
                   </div>
                   <span style="position:absolute; bottom:0; right:0; width:20px; height:20px; border-radius:999px; background:#2563EB; color:#FFF; font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; border:2px solid var(--bg-card);">+</span>
                 </div>
@@ -3739,13 +3753,13 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
         <div class="settings-scroll no-scrollbar">
           <!-- Profile Hero (avatar besar, note di atas seperti thought bubble) -->
           <div class="gp-card">
-            <button type="button" class="gp-bubble tactile" onclick="openNoteModal()" aria-label="Ubah note"><span id="profileNoteText">😁 Lagi fokus ngoding fitur baru...</span></button>
-            <button type="button" class="gp-avbtn tactile" onclick="openEditProfileModal()" aria-label="Edit profil"><span id="profileCardAvatar" class="avatar-circle gp-av">Gi</span></button>
+            <button type="button" class="gp-bubble tactile" onclick="openNoteModal()" aria-label="Ubah note"><span id="profileNoteText">Ada di GiChat</span></button>
+            <button type="button" class="gp-avbtn tactile" onclick="openEditProfileModal()" aria-label="Edit profil"><span id="profileCardAvatar" class="avatar-circle gp-av">?</span></button>
             <div class="gp-namerow">
-              <span id="profileDisplayName" class="gp-name">Gi</span>
+              <span id="profileDisplayName" class="gp-name">Pengguna</span>
               <button type="button" class="gp-plus tactile" onclick="openCreateStoryModal()" aria-label="Tambah status"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button>
             </div>
-            <div id="profileBioText" class="gp-bio">Tersedia • Batam, Indonesia</div>
+            <div id="profileBioText" class="gp-bio">Tersedia</div>
           </div>
 
           <!-- Group 1 -->
@@ -4170,7 +4184,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
         <p id="callTypeLabel" class="ft-status">Memanggil...</p>
         <p id="ftAudioRoute" class="ft-route"></p>
       </div>
-      <div class="ft-pip" id="ftPip"><span>Gi</span><small>Kamera mati</small></div>
+      <div class="ft-pip" id="ftPip"><span id="ftPipInitials">?</span><small>Kamera mati</small></div>
       <div class="ft-panel">
         <div class="ft-ctrl"><button id="ftBtnSpeaker" onclick="toggleCallSpeaker()" class="ft-btn" aria-label="Speaker"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg></button><span>Speaker</span></div>
         <div class="ft-ctrl"><button id="ftBtnVideo" onclick="toggleCallVideo()" class="ft-btn" aria-label="Kamera"><svg width="26" height="26" fill="currentColor" viewBox="0 0 24 24"><path d="M4 6.5h9.5A2.5 2.5 0 0116 9v6a2.5 2.5 0 01-2.5 2.5H4A2.5 2.5 0 011.5 15V9A2.5 2.5 0 014 6.5zM17.5 10.2l4-2.6v8.8l-4-2.6z"/></svg></button><span>Kamera</span></div>
@@ -4528,13 +4542,13 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
         <div class="ap-sticky">
           <div id="appearanceLivePreview" class="ap-preview" style="background-color:#EFEAE2;">
             <div class="ap-pv-bar">
-              <span class="ap-pv-avatar">G</span>
-              <span class="ap-pv-name">Gi</span>
+              <span class="ap-pv-avatar" id="apPvAvatar">?</span>
+              <span class="ap-pv-name" id="apPvName">Pengguna</span>
               <span class="ap-pv-tag">Pratinjau langsung</span>
             </div>
             <div class="ap-pv-row">
               <div id="previewIncomingBubble" class="ap-pv-bubble" style="border-radius:18px 18px 18px 4px; background:#FFFFFF; color:#111827; font-size:15px;">
-                Halo Gi! Keren banget tema barunya ✨
+                Halo! Keren banget tema barunya ✨
               </div>
             </div>
             <div class="ap-pv-row out">
@@ -4623,7 +4637,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
         <div style="display:flex; flex-direction:column; align-items:center; gap:14px;">
           <div style="position:relative;">
             <div class="story-ring-green">
-              <div id="editPhotoPreview" class="avatar-circle" style="width:92px; height:92px; background:linear-gradient(135deg,#2563EB,#3B82F6); border:3px solid var(--bg-app); font-size:30px;">Gi</div>
+              <div id="editPhotoPreview" class="avatar-circle" style="width:92px; height:92px; background:linear-gradient(135deg,#2563EB,#3B82F6); border:3px solid var(--bg-app); font-size:30px;">?</div>
             </div>
             <button onclick="triggerPhotoUpload()" class="tactile" aria-label="Ubah foto" style="position:absolute; bottom:0; right:0; width:30px; height:30px; border-radius:999px; border:2px solid var(--bg-app); background:#2563EB; color:#FFFFFF; display:flex; align-items:center; justify-content:center;">
               <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M9 3L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.17L15 3H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
@@ -4646,10 +4660,10 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
         <div>
           <div class="ep-title">Info pribadi</div>
           <div class="ep-card">
-            <div class="ep-row"><label for="editNameInput">Nama</label><input id="editNameInput" oninput="refreshEditPreviewInitials()" type="text" value="Gi" autocomplete="off" /></div>
-            <div class="ep-row"><label for="editUsernameInput">Username</label><input id="editUsernameInput" type="text" value="@gi" autocomplete="off" autocapitalize="none" /></div>
+            <div class="ep-row"><label for="editNameInput">Nama</label><input id="editNameInput" oninput="refreshEditPreviewInitials()" type="text" value="" autocomplete="off" /></div>
+            <div class="ep-row"><label for="editUsernameInput">Username</label><input id="editUsernameInput" type="text" value="" autocomplete="off" autocapitalize="none" /></div>
             <div class="ep-row"><label for="editPhoneInput">Nomor telepon</label><input id="editPhoneInput" type="tel" inputmode="tel" value="+62 812-3456-7890" autocomplete="off" /></div>
-            <div class="ep-row"><label for="editBioInput">Bio</label><input id="editBioInput" type="text" value="Tersedia • Batam, Indonesia" autocomplete="off" /></div>
+            <div class="ep-row"><label for="editBioInput">Bio</label><input id="editBioInput" type="text" value="Tersedia" autocomplete="off" /></div>
           </div>
         </div>
 
@@ -4675,7 +4689,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
         <div>
           <div class="ep-title">Note</div>
           <div class="ep-card">
-            <div class="ep-row"><label for="editNoteInput">Pikiran singkat, tampil 24 jam</label><input id="editNoteInput" type="text" maxlength="60" value="😁 Lagi fokus ngoding fitur baru..." placeholder="Tulis note singkat" style="color:var(--accent-blue); font-weight:600;" /></div>
+            <div class="ep-row"><label for="editNoteInput">Pikiran singkat, tampil 24 jam</label><input id="editNoteInput" type="text" maxlength="60" value="Ada di GiChat" placeholder="Tulis note singkat" style="color:var(--accent-blue); font-weight:600;" /></div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
             <button onclick="setQuickNote('☕ Lagi ngopi di Batam')" class="tactile ep-chip">☕ Lagi ngopi</button>
@@ -5582,6 +5596,25 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
       openPostSheet();
     }
 
+    /* Foto profil untuk avatar feed/status. Orang lain: c.photo dari users/{uid}.pfPhoto (sudah menghormati pfShow);
+       milik sendiri: userProfilePhotoUrl. Tanpa foto -> kembali ke inisial. */
+    function avatarPhotoOf(uid, mine) {
+      if (mine) return userProfilePhotoUrl || null;
+      try { return (uid && window.gcPeerPhoto) ? (window.gcPeerPhoto(uid) || null) : null; } catch (e) { return null; }
+    }
+    function avatarInner(photo, initials) {
+      return photo ? `<img src="${photo}" alt="" style="width:100%; height:100%; object-fit:cover;" />` : escapeHtml(initials);
+    }
+
+    function commentAvatarHtml(c) {
+      const ph = avatarPhotoOf(c.uid, !!c.mine);
+      const name = String(c.user || '?').trim();
+      const ini = name.split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '?';
+      let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360;
+      const bg = c.mine ? '#2563EB' : `hsl(${h},55%,45%)`;
+      return `<div class="avatar-circle fd-cm-av" style="background:${ph ? 'transparent' : bg};">${avatarInner(ph, ini)}</div>`;
+    }
+
     // ---- Feed: cerita ringkas ----
     function renderFeedStories() {
       const row = document.getElementById('miniStoryRow');
@@ -5595,13 +5628,13 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
             </span>
             <span class="fd-story-name">${myStory ? 'Anda' : 'Tambah'}</span>
           </button>`;
-        const others = storiesData.map((st, idx) => `
+        const others = storiesData.map((st, idx) => { const ph = avatarPhotoOf(st.fbUid); return `
           <button onclick="openStoryViewer(${idx})" class="tactile fd-story" aria-label="Story ${escapeHtml(st.name)}">
             <span class="fd-ring">
-              <span class="avatar-circle" style="width:46px; height:46px; font-size:14px; background:${st.avatarBg};">${escapeHtml(st.initials)}</span>
+              <span class="avatar-circle" style="width:46px; height:46px; font-size:14px; background:${ph ? 'transparent' : st.avatarBg};">${avatarInner(ph, st.initials)}</span>
             </span>
             <span class="fd-story-name">${escapeHtml(st.name)}</span>
-          </button>`).join('');
+          </button>`; }).join('');
         const all = `
           <button onclick="switchHomeSubTab(1)" class="tactile fd-story" aria-label="Lihat semua status">
             <span class="fd-story-more">
@@ -5931,7 +5964,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
       if (!el) return;
       const av = document.getElementById('fdComposerAvatar'), gav = document.getElementById('gpsAvatar');
       if (av && gav) { gav.style.background = av.style.background; gav.style.color = av.style.color; gav.innerHTML = av.innerHTML; }
-      document.getElementById('gpsName').textContent = (document.getElementById('profileDisplayName')?.textContent || 'Gi').trim();
+      document.getElementById('gpsName').textContent = (document.getElementById('profileDisplayName')?.textContent || 'Pengguna').trim();
       el.style.removeProperty('--gps-bd');
       el.classList.add('open');
       el.setAttribute('aria-hidden', 'false');
@@ -6495,7 +6528,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
       const aud = postAudio, loc = postLoc;
       if (aud && !aud.remote) VID_URL[aud.k] = VID_URL[aud.k] || URL.createObjectURL(aud.blob);
       vids.forEach(v => { VID_URL[v.k] = v.url; });
-      const currentName = document.getElementById('profileDisplayName').textContent || 'Gi';
+      const currentName = document.getElementById('profileDisplayName').textContent || 'Pengguna';
       const _nid = Date.now();
       feedFreshId = _nid;
       feedPosts.unshift({
@@ -6563,7 +6596,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
         return `
           <article class="fd-post${feedFreshId === post.id ? ' fd-new' : ''}">
             <div class="fd-head">
-              <button onclick="openProfileFromPost(${post.id})" class="tactile fd-who" aria-label="Lihat profil ${pfEsc(post.author)}"><div class="avatar-circle" style="width:36px; height:36px; background:${post.avatarBg}; font-size:13px;">${escapeHtml(post.initials)}</div>
+              <button onclick="openProfileFromPost(${post.id})" class="tactile fd-who" aria-label="Lihat profil ${pfEsc(post.author)}"><div class="avatar-circle" style="width:36px; height:36px; background:${avatarPhotoOf(post.owner, post.mine) ? 'transparent' : post.avatarBg}; font-size:13px;">${avatarInner(avatarPhotoOf(post.owner, post.mine), post.initials)}</div>
               <div>
                 <div class="fd-name">${escapeHtml(post.author)}</div>
                 <div class="fd-meta">${escapeHtml(post.time)}${post.edited ? ' • Diedit' : ''}</div>${feedLocHtml(post)}
@@ -6614,11 +6647,18 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
               ${open ? `
                 <div class="fd-comments">
                   ${post.comments.map(c => `
-                    <div class="fd-comment"><button class="fd-comment-user" data-name="${pfEsc(c.user)}" onclick="openProfileByName(this.dataset.name)">${escapeHtml(c.user)}</button>${escapeHtml(c.text)}</div>
+                    <div class="fd-cm">
+                      <div class="fd-cm-rail">${commentAvatarHtml(c)}</div>
+                      <div class="fd-cm-main">
+                        <div class="fd-cm-top"><button class="fd-comment-user" style="margin-right:0;" data-name="${pfEsc(c.user)}" onclick="openProfileByName(this.dataset.name)">${escapeHtml(c.user)}</button>${c.time ? `<span class="fd-cm-time">${escapeHtml(c.time)}</span>` : ''}</div>
+                        <div class="fd-cm-text">${escapeHtml(c.text)}</div>
+                      </div>
+                    </div>
                   `).join('')}
                   <div class="fd-comment-form">
-                    <input id="commentInput-${post.id}" class="fd-comment-input" type="text" autocomplete="off" placeholder="Tulis komentar" value="${escapeHtml(draft)}" onkeydown="if(event.key==='Enter') submitPostComment(${post.id})" />
-                    <button onclick="submitPostComment(${post.id})" class="tactile fd-comment-send">Kirim</button>
+                    <div class="avatar-circle fd-cm-av" style="background:${userProfilePhotoUrl ? 'transparent' : userProfileAvatarBg};">${avatarInner(userProfilePhotoUrl, getUserInitials())}</div>
+                    <input id="commentInput-${post.id}" class="fd-comment-input" type="text" autocomplete="off" placeholder="Tulis komentar…" value="${escapeHtml(draft)}" oninput="this.nextElementSibling.classList.toggle('on', !!this.value.trim())" onkeydown="if(event.key==='Enter') submitPostComment(${post.id})" />
+                    <button onclick="submitPostComment(${post.id})" class="tactile fd-comment-send${draft.trim() ? ' on' : ''}">Kirim</button>
                   </div>
                 </div>` : ''}
             </div>
@@ -6655,8 +6695,8 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
       if (!inp || !inp.value.trim()) return;
       const post = feedPosts.find(p => p.id === postId);
       if (!post) return;
-      const currentName = document.getElementById('profileDisplayName').textContent || 'Gi';
-      post.comments.push({ user: currentName, text: inp.value.trim() });
+      const currentName = document.getElementById('profileDisplayName').textContent || 'Pengguna';
+      post.comments.push({ user: currentName, text: inp.value.trim(), mine: true, time: 'Baru saja' });
       delete feedDrafts['commentInput-' + postId];
       renderFeedPosts();
       const next = document.getElementById('commentInput-' + postId);
@@ -6848,7 +6888,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
         vidStore.del(oldK);
         if (VID_URL[oldK]) { URL.revokeObjectURL(VID_URL[oldK]); delete VID_URL[oldK]; }
       }
-      const currentName = document.getElementById('profileDisplayName').textContent || 'Gi';
+      const currentName = document.getElementById('profileDisplayName').textContent || 'Pengguna';
       myStory = {
         id: 999,
         name: currentName + ' (Anda)',
@@ -8121,7 +8161,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
     }
 
     function openProfileByName(name) {
-      const me = (document.getElementById('profileDisplayName')?.textContent || 'Gi').trim();
+      const me = (document.getElementById('profileDisplayName')?.textContent || 'Pengguna').trim();
       if (name === me) { openSelfProfile(); return; }
       const chat = chatsData.find(c => !c.isGroup && c.name === name);
       if (!chat) { showToast('Profil ' + name + ' belum tersedia'); return; }
@@ -8152,7 +8192,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
       let name, phone = '', status = '', statusColor = 'var(--accent-blue)', bio = '', bioDate = '';
 
       if (self) {
-        name = ($('profileDisplayName').textContent || 'Gi').trim();
+        name = ($('profileDisplayName').textContent || 'Pengguna').trim();
         avCircle.style.background = userProfilePhotoUrl ? 'transparent' : userProfileAvatarBg;
         avCircle.style.color = '#FFFFFF';
         avCircle.innerHTML = userProfilePhotoUrl
@@ -9152,11 +9192,20 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
     }
 
     let userPhone = '+62 812-3456-7890';
-    let userUsername = '@gi';
+    let userUsername = '';
 
     function openEditProfileModal() {
+      document.getElementById('editNameInput').value = (document.getElementById('profileDisplayName')?.textContent || '').trim();
       document.getElementById('editPhoneInput').value = userPhone;
       document.getElementById('editUsernameInput').value = userUsername;
+      /* Bio & Note diisi dari data profil aktif (hasil sinkron Firestore), bukan default HTML.
+         Tanpa ini, simpan tanpa mengubah bio akan menimpa bio lama dengan default. */
+      [['editBioInput', 'profileBioText'], ['editNoteInput', 'profileNoteText']].forEach(([inputId, textId]) => {
+        const inp = document.getElementById(inputId);
+        const v = (document.getElementById(textId)?.textContent || '').trim();
+        inp.value = v;
+        inp.dataset.orig = v; /* penanda "belum diedit user", dipakai applyMyProfile */
+      });
       draftProfilePhotoUrl = userProfilePhotoUrl;
       draftProfileAvatarBg = userProfileAvatarBg;
       refreshEditPreviewAvatar();
@@ -9190,8 +9239,12 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
     }
 
     function getUserInitials() {
-      const nameVal = (document.getElementById('editNameInput')?.value || document.getElementById('profileDisplayName')?.textContent || 'Gi').trim();
-      return (nameVal || 'Gi').slice(0, 2).toUpperCase();
+      /* saat modal edit terbuka, ikuti ketikan di input; selain itu pakai nama profil yang aktif */
+      const modal = document.getElementById('profileEditModal');
+      const editing = !!modal && !modal.classList.contains('hidden');
+      const typed = editing ? (document.getElementById('editNameInput')?.value || '') : '';
+      const nameVal = (typed || document.getElementById('profileDisplayName')?.textContent || '').trim();
+      return nameVal ? nameVal.slice(0, 2).toUpperCase() : '?';
     }
 
     function triggerPhotoUpload() {
@@ -9253,6 +9306,9 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
 
     function syncAllProfileAvatars() {
       const initials = getUserInitials();
+      const pipIni = document.getElementById('ftPipInitials'); if (pipIni) pipIni.textContent = initials;
+      const pvName = document.getElementById('apPvName'); if (pvName) pvName.textContent = (document.getElementById('profileDisplayName')?.textContent || '').trim() || 'Pengguna';
+      const pvAv = document.getElementById('apPvAvatar'); if (pvAv) pvAv.textContent = initials.slice(0, 1);
       const cardAv = document.getElementById('profileCardAvatar');
       if (cardAv) {
         if (userProfilePhotoUrl) {
@@ -9291,14 +9347,14 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
     }
 
     function saveProfileAndNote() {
-      const newName = document.getElementById('editNameInput').value.trim() || 'Gi';
-      const newBio = document.getElementById('editBioInput').value.trim() || 'Tersedia';
+      const newName = document.getElementById('editNameInput').value.trim() || (document.getElementById('profileDisplayName')?.textContent || '').trim() || 'Pengguna';
+      const newBio = document.getElementById('editBioInput').value.trim();
       const newNote = document.getElementById('editNoteInput').value.trim() || 'Ada di GiChat';
       const newPhone = document.getElementById('editPhoneInput').value.trim();
       if (newPhone.replace(/\D/g, '').length < 8) { showToast('Nomor telepon tidak valid'); return; }
       const rawUser = document.getElementById('editUsernameInput').value.trim().replace(/\s+/g, '').replace(/^@+/, '');
       userPhone = newPhone;
-      userUsername = '@' + (rawUser || 'gi');
+      userUsername = '@' + (rawUser || newName.toLowerCase().replace(/[^a-z0-9_.]/g, '') || 'user');
 
       userProfilePhotoUrl = draftProfilePhotoUrl;
       userProfileAvatarBg = draftProfileAvatarBg;
@@ -9805,7 +9861,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
       const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
       return br + ' • ' + os;
     }
-    function gsProfileName() { const el = document.getElementById('profileDisplayName'); return (el && el.textContent.trim()) || 'Gi'; }
+    function gsProfileName() { const el = document.getElementById('profileDisplayName'); return (el && el.textContent.trim()) || 'Pengguna'; }
     function gsPageAccount() {
       const a = GS.account;
       if (!a.phone && window.giUserPhone) { a.phone = window.giUserPhone; gsSave(); }
@@ -11661,7 +11717,7 @@ window.GC_FIREBASE_CONFIG = {
       try {
         var dn = $('profileDisplayName'); if (dn) dn.textContent = name;
         if (window.giUserPhone && typeof userPhone !== 'undefined') userPhone = window.giUserPhone;
-        if (typeof userUsername !== 'undefined') userUsername = '@' + (name.toLowerCase().replace(/[^a-z0-9_.]/g, '') || 'gi');
+        if (typeof userUsername !== 'undefined') userUsername = '@' + (name.toLowerCase().replace(/[^a-z0-9_.]/g, '') || 'user');
         if (typeof userProfilePhotoUrl !== 'undefined') { userProfilePhotoUrl = pfPhoto; draftProfilePhotoUrl = pfPhoto; }
         if (typeof syncAllProfileAvatars === 'function') syncAllProfileAvatars();
         if (typeof renderHomeFeedAndStories === 'function') renderHomeFeedAndStories();
@@ -11716,7 +11772,7 @@ window.GC_FIREBASE_CONFIG = {
 (function(){
 'use strict';
 var LANGS=[{c:'id',n:'Bahasa Indonesia',s:'Indonesian',loc:'id-ID'},{c:'en',n:'English',s:'Inggris',loc:'en-US'}];
-var KEY='gichat_lang_v1', D=[["Arsipkan semua", "Archive all"], ["Pilih obrolan", "Select chats"], ["Tandai semua dibaca", "Mark all as read"], ["Arsipkan semua obrolan", "Archive all chats"], ["Hapus semua obrolan", "Delete all chats"], ["Kosongkan isi semua obrolan", "Clear the contents of all chats"], ["Opsi obrolan", "Chat options"], ["Pilih semua", "Select all"], ["Batalkan pilihan", "Deselect all"], ["Baca", "Read"], ["Keluarkan", "Unarchive"], ["Hapus semua", "Delete all"], ["Setuju & Lanjutkan", "Agree & Continue"], ["Beranda", "Home"], ["Pesan", "Messages"], ["Chat", "Chats"], ["Panggilan", "Calls"], ["Profil", "Profile"], ["Pengaturan", "Settings"], ["Notifikasi", "Notifications"], ["Privasi", "Privacy"], ["Tampilan", "Appearance"], ["Tampilan", "Appearance"], ["Akun", "Account"], ["Bantuan", "Help"], ["Tentang", "About"], ["Linimasa", "Feed"], ["Langsung", "Direct"], ["Kontak", "Contacts"], ["Status", "Status"], ["Postingan", "Posts"], ["Posting", "Post"], ["Tema aplikasi", "App theme"], ["Terang", "Light"], ["Gelap", "Dark"], ["Otomatis", "Automatic"], ["Otomatis Sistem", "Automatic (System)"], ["Wallpaper ruang chat", "Chat wallpaper"], ["Wallpaper & suara", "Wallpaper & sound"], ["Wallpaper & Suara Khusus", "Custom Wallpaper & Sound"], ["Wallpaper Chat untuk Kontak Ini", "Chat Wallpaper for This Contact"], ["Wallpaper kustom", "Custom wallpaper"], ["Warna", "Color"], ["Warna bubble chat", "Chat bubble color"], ["Bubble chat", "Chat bubble"], ["Bentuk sudut", "Corner shape"], ["Bulat", "Round"], ["Kapsul", "Capsule"], ["Tegas", "Sharp"], ["Klasik", "Classic"], ["Standar", "Standard"], ["Ultra Transparan", "Ultra Transparent"], ["Efek kaca liquid glass dock", "Liquid glass dock effect"], ["Ukuran teks pesan", "Message text size"], ["Kecil", "Small"], ["Sedang", "Medium"], ["Besar", "Large"], ["Biru Langit", "Sky Blue"], ["Malam", "Night"], ["Pratinjau langsung", "Live preview"], ["Halo Gi! Keren banget tema barunya ✨", "Hi Gi! The new theme looks great ✨"], ["Mantap! Wallpaper & bubble langsung berubah 👍", "Nice! Wallpaper & bubbles changed instantly 👍"], ["Batal", "Cancel"], ["Simpan", "Save"], ["Hapus", "Delete"], ["Hapus Semua", "Delete All"], ["Kirim", "Send"], ["Bagikan", "Share"], ["Tutup", "Close"], ["Kembali", "Back"], ["Edit", "Edit"], ["Edit profil", "Edit profile"], ["Ubah foto", "Change photo"], ["Nama", "Name"], ["Deskripsi", "Description"], ["Judul", "Title"], ["Info", "Info"], ["Detail", "Detail"], ["Atur ulang", "Reset"], ["Lanjutkan", "Continue"], ["Lanjutkan dengan Google", "Continue with Google"], ["Lanjutkan dengan nomor HP", "Continue with phone number"], ["atau", "or"], ["Daftar akun", "Sign up"], ["Kirim kode", "Send code"], ["Kirim ulang kode", "Resend code"], ["Masukkan kode", "Enter code"], ["Nomor HP Anda", "Your phone number"], ["Nomor telepon", "Phone number"], ["Verifikasi & masuk", "Verify & sign in"], ["Pilih cara yang paling mudah untuk membuat akun GiChat Anda.", "Choose the easiest way to create your GiChat account."], ["Kami akan mengirim kode verifikasi 6 digit ke nomor ini.", "We will send a 6-digit verification code to this number."], ["Kode dikirim ke", "Code sent to"], ["Ngobrol, berbagi, dan terhubung dengan cara yang lebih tenang dan elegan.", "Chat, share, and connect in a calmer, more elegant way."], ["Dengan melanjutkan, Anda menyetujui Ketentuan dan Kebijakan Privasi GiChat.", "By continuing, you agree to GiChat's Terms and Privacy Policy."], ["Akses Dev", "Dev Access"], ["Selamat datang di GiChat", "Welcome to GiChat"], ["Mode Dev aktif", "Dev mode on"], ["Menghubungkan…", "Connecting…"], ["Mengirim…", "Sending…"], ["Memverifikasi…", "Verifying…"], ["Kode baru telah dikirim", "A new code has been sent"], ["Buat status", "Create status"], ["Status baru", "New status"], ["Status Saya", "My Status"], ["Ketuk untuk menambahkan status", "Tap to add a status"], ["Pikiran singkat, tampil 24 jam", "A short thought, visible for 24 hours"], ["Tulis sesuatu...", "Write something..."], ["Tulis sesuatu…", "Write something…"], ["Tulis status Anda...", "Write your status..."], ["Tulis komentar", "Write a comment"], ["Tulis note singkat", "Write a short note"], ["Ketik pesan...", "Type a message..."], ["Balas status...", "Reply to status..."], ["Cari dalam obrolan ini...", "Search in this chat..."], ["Cari dalam chat", "Search in chat"], ["Cari nama kontak...", "Search contact name..."], ["Cari pengaturan…", "Search settings…"], ["Cari pesan berbintang…", "Search starred messages…"], ["Cari", "Search"], ["Panggilan Baru", "New Call"], ["Telepon", "Call"], ["Memanggil...", "Calling..."], ["Sematkan Obrolan", "Pin Chat"], ["Lepas Sematan Obrolan", "Unpin Chat"], ["Bisukan Notifikasi", "Mute Notifications"], ["Bunyikan Notifikasi", "Unmute Notifications"], ["Tandai Belum Dibaca", "Mark as Unread"], ["Tandai Sudah Dibaca", "Mark as Read"], ["Kunci Obrolan", "Lock Chat"], ["Buka Kunci Obrolan", "Unlock Chat"], ["Hapus Obrolan", "Delete Chat"], ["Opsi Obrolan", "Chat Options"], ["Info Kontak", "Contact Info"], ["Blokir", "Block"], ["Blokir Kontak?", "Block Contact?"], ["Blokir kontak", "Block contact"], ["Buka Blokir", "Unblock"], ["Laporkan", "Report"], ["Laporkan Kontak?", "Report Contact?"], ["Laporkan kontak", "Report contact"], ["Anda memblokir kontak ini. Ketuk untuk membuka blokir.", "You blocked this contact. Tap to unblock."], ["Kontak yang diblokir tidak dapat menelepon atau mengirim pesan kepada Anda.", "Blocked contacts can no longer call or message you."], ["Pesan sementara", "Disappearing messages"], ["Timer Pesan Sementara", "Disappearing Message Timer"], ["Pesan baru akan hilang otomatis setelah durasi yang dipilih.", "New messages will disappear after the selected duration."], ["24 Jam", "24 Hours"], ["7 Hari", "7 Days"], ["90 Hari", "90 Days"], ["Mati", "Off"], ["Media Bersama", "Shared Media"], ["Media", "Media"], ["Tautan", "Links"], ["Berkas", "Files"], ["Dokumen", "Documents"], ["Foto", "Photo"], ["Foto & Video", "Photos & Video"], ["Kamera", "Camera"], ["Galeri", "Gallery"], ["Stiker", "Stickers"], ["Emoji", "Emoji"], ["Pratinjau Media", "Media Preview"], ["Enkripsi", "Encryption"], ["Verifikasi Kode Keamanan", "Verify Security Code"], ["Salin 60-Digit Kode Enkripsi", "Copy 60-Digit Encryption Code"], ["✓ Tandai Terverifikasi", "✓ Mark as Verified"], ["✓ Terverifikasi", "✓ Verified"], ["Dikirim dalam obrolan terenkripsi", "Sent in an encrypted chat"], ["Hari ini", "Today"], ["Kemarin", "Yesterday"], ["Baru saja", "Just now"], ["online", "online"], ["Aktif Sekarang", "Active Now"], ["Kirim Pesan Cepat", "Send Quick Message"], ["Kirim pesan cepat & catatan singkat ke teman", "Send quick messages & short notes to friends"], ["Kepada", "To"], ["Info pribadi", "Personal info"], ["Ikuti Global", "Follow Global"], ["Semua catatan panggilan masuk, keluar, dan tak terjawab akan dihapus.", "All incoming, outgoing, and missed call logs will be deleted."], ["Hapus Semua Riwayat Panggilan?", "Delete All Call History?"], ["Riwayat panggilan kosong", "Call history is empty"], ["Panggilan berakhir", "Call ended"], ["Panggilan diblokir oleh kontrol orang tua", "Call blocked by parental controls"], ["Panggilan suara tak terjawab", "Missed voice call"], ["Panggilan suara tak terjawab pukul 08.01", "Missed voice call at 08.01"], ["Kontak diblokir", "Blocked contacts"], ["Kontak diblokir", "Blocked contacts"], ["Pemeriksaan privasi", "Privacy checkup"], ["Mulai pemeriksaan", "Start checkup"], ["Tanda dibaca", "Read receipts"], ["Terakhir dilihat & online", "Last seen & online"], ["Foto profil", "Profile picture"], ["Lokasi langsung", "Live location"], ["Kunci obrolan", "Chat lock"], ["Obrolan terkunci", "Locked chats"], ["Diarsipkan", "Archived"], ["Berbintang", "Starred"], ["Favorit", "Favorites"], ["Belum dibaca", "Unread"], ["Grup", "Groups"], ["Semua", "All"], ["Semua orang", "Everyone"], ["Kontak saya", "My contacts"], ["Tidak ada", "Nobody"], ["Tidak ada", "None"], ["Pusat Bantuan", "Help Center"], ["Bantuan dan masukan", "Help and feedback"], ["Kirim masukan", "Send feedback"], ["Laporkan masalah teknis", "Report technical issues"], ["Dapatkan bantuan, hubungi kami", "Get help, contact us"], ["Ketentuan dan Kebijakan Privasi", "Terms and Privacy Policy"], ["Lisensi", "Licenses"], ["Penyimpanan dan data", "Storage and data"], ["Kontrol orang tua", "Parental controls"], ["Izinkan efek kamera", "Allow camera effects"], ["Bisukan penelepon tidak dikenal", "Silence unknown callers"], ["Lindungi alamat IP dalam panggilan", "Protect IP address in calls"], ["Kunci aplikasi (Face ID / PIN)", "App lock (Face ID / PIN)"], ["Pesan sementara", "Disappearing messages"], ["Timer pesan default", "Default message timer"], ["GiChat Terkunci", "GiChat Locked"], ["Buka dengan Face ID", "Unlock with Face ID"], ["Gunakan Face ID atau ketuk tombol di bawah untuk membuka", "Use Face ID or tap the button below to unlock"], ["Teks saja", "Text only"], ["Pakai inisial", "Use initials"], ["Pengaturan privasi diperbarui", "Privacy settings updated"], ["Profil diperbarui", "Profile updated"], ["Postingan diterbitkan", "Post published"], ["Postingan dihapus", "Post deleted"], ["Status dipublikasikan", "Status published"], ["Teks disalin", "Text copied"], ["Pesan disalin", "Message copied"], ["Pesan dihapus", "Message deleted"], ["Pesan diberi bintang", "Message starred"], ["Bintang dihapus", "Star removed"], ["Tautan disalin", "Link copied"], ["Tema diubah ke mode Terang", "Theme changed to Light mode"], ["Tema diubah ke mode Gelap", "Theme changed to Dark mode"], ["Wallpaper ruang chat diperbarui", "Chat wallpaper updated"], ["Warna bubble chat diperbarui", "Chat bubble color updated"], ["Ukuran teks obrolan diperbarui", "Chat text size updated"], ["Mode Kaca Ultra Transparan aktif", "Ultra Transparent glass mode on"], ["Mode Kaca Standar aktif", "Standard glass mode on"], ["Pengaturan diatur ulang", "Settings reset"], ["Atur ulang pengaturan?", "Reset settings?"], ["Atur ulang", "Reset"], ["Keluar dari akun?", "Sign out?"], ["Hapus akun?", "Delete account?"], ["Terjadi kesalahan, coba lagi", "Something went wrong, try again"], ["Kode salah", "Incorrect code"], ["PIN salah", "Incorrect PIN"], ["Rekaman dibatalkan", "Recording cancelled"], ["Izin mikrofon ditolak", "Microphone permission denied"], ["Pesan suara terlalu singkat", "Voice message too short"], ["Gagal mengunduh", "Download failed"], ["Mengunduh media…", "Downloading media…"], ["Mengunduh dokumen…", "Downloading document…"], ["Kirim lampiran", "Send attachment"], ["Lampirkan file", "Attach file"], ["Buka kamera", "Open camera"], ["Rekam pesan suara", "Record voice message"], ["Kirim pesan suara", "Send voice message"], ["Batalkan rekaman", "Cancel recording"], ["Emoji dan stiker", "Emoji and stickers"], ["Tersedia di GiChat", "Available on GiChat"], ["Ada di GiChat", "On GiChat"], ["Grup aktif", "Active group"], ["Belum ada postingan. Tulis yang pertama di atas.", "No posts yet. Write the first one above."], ["Akun", "Account"], ["Obrolan", "Chats"], ["Panggilan", "Calls"], ["Sosial", "Social"], ["Tentang", "About"], ["Atur privasi Anda dan pilih pengaturan yang tepat untuk Anda.", "Control your privacy and choose the right settings for you."], ["Wajibkan Face ID atau PIN untuk membuka GiChat.", "Require Face ID or PIN to unlock GiChat."], ["Gunakan efek di kamera dan panggilan video.", "Use effects in the camera and video calls."], ["Panggilan dari nomor tidak dikenal akan dibisukan", "Calls from unknown numbers will be silenced"], ["Jika Anda mematikan tanda dibaca, Anda tidak dapat melihat tanda dibaca dari orang lain. Tanda dibaca selalu dikirim untuk obrolan grup.", "If you turn off read receipts, you won't be able to see read receipts from other people. Read receipts are always sent for group chats."], ["Daftar obrolan tempat Anda membagikan lokasi langsung.", "List of chats where you are sharing your live location."], ["Mulai obrolan baru dengan pesan sementara sesuai timer Anda.", "Start new chats with disappearing messages set to your timer."], ["Tidak ada, Semua orang", "Nobody, Everyone"], ["Kontak saya, Semua orang", "My contacts, Everyone"], ["Semua orang, Semua orang", "Everyone, Everyone"], ["Kontak saya kecuali...", "My contacts except..."], ["Bagikan hanya dengan...", "Only share with..."], ["Mati", "Off"], ["Bawaan", "Default"], ["Nama pengguna", "Username"], ["Bio", "Bio"], ["Hapus", "Clear"], ["Catatan", "Note"], ["+ Catatan", "+ Note"], ["Laporan saluran", "Channel reports"], ["24 Jam", "24 Hours"], ["7 Hari", "7 Days"], ["90 Hari", "90 Days"], ["Doodle", "Doodle"], ["Senja", "Sunset"], ["Bawaan (Tri-tone)", "Default (Tri-tone)"], ["Kaca Kristal", "Crystal Glass"], ["Tetes Bambu", "Bamboo Drop"], ["Denting Aurora", "Aurora Chime"], ["Nada Dering & Suara Notifikasi", "Nada Dering & Suara Notifikasi"], ["Lainnya", "More"], ["Diarsipkan (Kembali ke Semua)", "Archived (Kembali ke Semua)"], ["Obrolan terkunci (Kembali ke Semua)", "Locked chats (Kembali ke Semua)"], ["Versi 0.0.1 Alpha", "Version 0.0.1 Alpha"], ["Pesan", "Messages"], ["Video", "Video"], ["Stiker", "Sticker"], ["Anda", "You"], ["Pilih file gambar yang valid", "Select a valid image file"], ["Notifikasi keamanan diaktifkan", "Security notifications on"], ["Notifikasi keamanan dimatikan", "Security notifications off"], ["Privacy checkup: Semua perlindungan akun Anda aktif ✓", "Privacy checkup: all your account protections are active ✓"], ['Diblokir', 'Blocked'], ['Baru saja', 'Just now'], ['Kemarin', 'Yesterday'], ['Diedit', 'Edited'], ['Publik', 'Public']], cur='id';
+var KEY='gichat_lang_v1', D=[["Arsipkan semua", "Archive all"], ["Pilih obrolan", "Select chats"], ["Tandai semua dibaca", "Mark all as read"], ["Arsipkan semua obrolan", "Archive all chats"], ["Hapus semua obrolan", "Delete all chats"], ["Kosongkan isi semua obrolan", "Clear the contents of all chats"], ["Opsi obrolan", "Chat options"], ["Pilih semua", "Select all"], ["Batalkan pilihan", "Deselect all"], ["Baca", "Read"], ["Keluarkan", "Unarchive"], ["Hapus semua", "Delete all"], ["Setuju & Lanjutkan", "Agree & Continue"], ["Beranda", "Home"], ["Pesan", "Messages"], ["Chat", "Chats"], ["Panggilan", "Calls"], ["Profil", "Profile"], ["Pengaturan", "Settings"], ["Notifikasi", "Notifications"], ["Privasi", "Privacy"], ["Tampilan", "Appearance"], ["Tampilan", "Appearance"], ["Akun", "Account"], ["Bantuan", "Help"], ["Tentang", "About"], ["Linimasa", "Feed"], ["Langsung", "Direct"], ["Kontak", "Contacts"], ["Status", "Status"], ["Postingan", "Posts"], ["Posting", "Post"], ["Tema aplikasi", "App theme"], ["Terang", "Light"], ["Gelap", "Dark"], ["Otomatis", "Automatic"], ["Otomatis Sistem", "Automatic (System)"], ["Wallpaper ruang chat", "Chat wallpaper"], ["Wallpaper & suara", "Wallpaper & sound"], ["Wallpaper & Suara Khusus", "Custom Wallpaper & Sound"], ["Wallpaper Chat untuk Kontak Ini", "Chat Wallpaper for This Contact"], ["Wallpaper kustom", "Custom wallpaper"], ["Warna", "Color"], ["Warna bubble chat", "Chat bubble color"], ["Bubble chat", "Chat bubble"], ["Bentuk sudut", "Corner shape"], ["Bulat", "Round"], ["Kapsul", "Capsule"], ["Tegas", "Sharp"], ["Klasik", "Classic"], ["Standar", "Standard"], ["Ultra Transparan", "Ultra Transparent"], ["Efek kaca liquid glass dock", "Liquid glass dock effect"], ["Ukuran teks pesan", "Message text size"], ["Kecil", "Small"], ["Sedang", "Medium"], ["Besar", "Large"], ["Biru Langit", "Sky Blue"], ["Malam", "Night"], ["Pratinjau langsung", "Live preview"], ["Halo! Keren banget tema barunya ✨", "Hi! The new theme looks great ✨"], ["Mantap! Wallpaper & bubble langsung berubah 👍", "Nice! Wallpaper & bubbles changed instantly 👍"], ["Batal", "Cancel"], ["Simpan", "Save"], ["Hapus", "Delete"], ["Hapus Semua", "Delete All"], ["Kirim", "Send"], ["Bagikan", "Share"], ["Tutup", "Close"], ["Kembali", "Back"], ["Edit", "Edit"], ["Edit profil", "Edit profile"], ["Ubah foto", "Change photo"], ["Nama", "Name"], ["Deskripsi", "Description"], ["Judul", "Title"], ["Info", "Info"], ["Detail", "Detail"], ["Atur ulang", "Reset"], ["Lanjutkan", "Continue"], ["Lanjutkan dengan Google", "Continue with Google"], ["Lanjutkan dengan nomor HP", "Continue with phone number"], ["atau", "or"], ["Daftar akun", "Sign up"], ["Kirim kode", "Send code"], ["Kirim ulang kode", "Resend code"], ["Masukkan kode", "Enter code"], ["Nomor HP Anda", "Your phone number"], ["Nomor telepon", "Phone number"], ["Verifikasi & masuk", "Verify & sign in"], ["Pilih cara yang paling mudah untuk membuat akun GiChat Anda.", "Choose the easiest way to create your GiChat account."], ["Kami akan mengirim kode verifikasi 6 digit ke nomor ini.", "We will send a 6-digit verification code to this number."], ["Kode dikirim ke", "Code sent to"], ["Ngobrol, berbagi, dan terhubung dengan cara yang lebih tenang dan elegan.", "Chat, share, and connect in a calmer, more elegant way."], ["Dengan melanjutkan, Anda menyetujui Ketentuan dan Kebijakan Privasi GiChat.", "By continuing, you agree to GiChat's Terms and Privacy Policy."], ["Akses Dev", "Dev Access"], ["Selamat datang di GiChat", "Welcome to GiChat"], ["Mode Dev aktif", "Dev mode on"], ["Menghubungkan…", "Connecting…"], ["Mengirim…", "Sending…"], ["Memverifikasi…", "Verifying…"], ["Kode baru telah dikirim", "A new code has been sent"], ["Buat status", "Create status"], ["Status baru", "New status"], ["Status Saya", "My Status"], ["Ketuk untuk menambahkan status", "Tap to add a status"], ["Pikiran singkat, tampil 24 jam", "A short thought, visible for 24 hours"], ["Tulis sesuatu...", "Write something..."], ["Tulis sesuatu…", "Write something…"], ["Tulis status Anda...", "Write your status..."], ["Tulis komentar", "Write a comment"], ["Tulis note singkat", "Write a short note"], ["Ketik pesan...", "Type a message..."], ["Balas status...", "Reply to status..."], ["Cari dalam obrolan ini...", "Search in this chat..."], ["Cari dalam chat", "Search in chat"], ["Cari nama kontak...", "Search contact name..."], ["Cari pengaturan…", "Search settings…"], ["Cari pesan berbintang…", "Search starred messages…"], ["Cari", "Search"], ["Panggilan Baru", "New Call"], ["Telepon", "Call"], ["Memanggil...", "Calling..."], ["Sematkan Obrolan", "Pin Chat"], ["Lepas Sematan Obrolan", "Unpin Chat"], ["Bisukan Notifikasi", "Mute Notifications"], ["Bunyikan Notifikasi", "Unmute Notifications"], ["Tandai Belum Dibaca", "Mark as Unread"], ["Tandai Sudah Dibaca", "Mark as Read"], ["Kunci Obrolan", "Lock Chat"], ["Buka Kunci Obrolan", "Unlock Chat"], ["Hapus Obrolan", "Delete Chat"], ["Opsi Obrolan", "Chat Options"], ["Info Kontak", "Contact Info"], ["Blokir", "Block"], ["Blokir Kontak?", "Block Contact?"], ["Blokir kontak", "Block contact"], ["Buka Blokir", "Unblock"], ["Laporkan", "Report"], ["Laporkan Kontak?", "Report Contact?"], ["Laporkan kontak", "Report contact"], ["Anda memblokir kontak ini. Ketuk untuk membuka blokir.", "You blocked this contact. Tap to unblock."], ["Kontak yang diblokir tidak dapat menelepon atau mengirim pesan kepada Anda.", "Blocked contacts can no longer call or message you."], ["Pesan sementara", "Disappearing messages"], ["Timer Pesan Sementara", "Disappearing Message Timer"], ["Pesan baru akan hilang otomatis setelah durasi yang dipilih.", "New messages will disappear after the selected duration."], ["24 Jam", "24 Hours"], ["7 Hari", "7 Days"], ["90 Hari", "90 Days"], ["Mati", "Off"], ["Media Bersama", "Shared Media"], ["Media", "Media"], ["Tautan", "Links"], ["Berkas", "Files"], ["Dokumen", "Documents"], ["Foto", "Photo"], ["Foto & Video", "Photos & Video"], ["Kamera", "Camera"], ["Galeri", "Gallery"], ["Stiker", "Stickers"], ["Emoji", "Emoji"], ["Pratinjau Media", "Media Preview"], ["Enkripsi", "Encryption"], ["Verifikasi Kode Keamanan", "Verify Security Code"], ["Salin 60-Digit Kode Enkripsi", "Copy 60-Digit Encryption Code"], ["✓ Tandai Terverifikasi", "✓ Mark as Verified"], ["✓ Terverifikasi", "✓ Verified"], ["Dikirim dalam obrolan terenkripsi", "Sent in an encrypted chat"], ["Hari ini", "Today"], ["Kemarin", "Yesterday"], ["Baru saja", "Just now"], ["online", "online"], ["Aktif Sekarang", "Active Now"], ["Kirim Pesan Cepat", "Send Quick Message"], ["Kirim pesan cepat & catatan singkat ke teman", "Send quick messages & short notes to friends"], ["Kepada", "To"], ["Info pribadi", "Personal info"], ["Ikuti Global", "Follow Global"], ["Semua catatan panggilan masuk, keluar, dan tak terjawab akan dihapus.", "All incoming, outgoing, and missed call logs will be deleted."], ["Hapus Semua Riwayat Panggilan?", "Delete All Call History?"], ["Riwayat panggilan kosong", "Call history is empty"], ["Panggilan berakhir", "Call ended"], ["Panggilan diblokir oleh kontrol orang tua", "Call blocked by parental controls"], ["Panggilan suara tak terjawab", "Missed voice call"], ["Panggilan suara tak terjawab pukul 08.01", "Missed voice call at 08.01"], ["Kontak diblokir", "Blocked contacts"], ["Kontak diblokir", "Blocked contacts"], ["Pemeriksaan privasi", "Privacy checkup"], ["Mulai pemeriksaan", "Start checkup"], ["Tanda dibaca", "Read receipts"], ["Terakhir dilihat & online", "Last seen & online"], ["Foto profil", "Profile picture"], ["Lokasi langsung", "Live location"], ["Kunci obrolan", "Chat lock"], ["Obrolan terkunci", "Locked chats"], ["Diarsipkan", "Archived"], ["Berbintang", "Starred"], ["Favorit", "Favorites"], ["Belum dibaca", "Unread"], ["Grup", "Groups"], ["Semua", "All"], ["Semua orang", "Everyone"], ["Kontak saya", "My contacts"], ["Tidak ada", "Nobody"], ["Tidak ada", "None"], ["Pusat Bantuan", "Help Center"], ["Bantuan dan masukan", "Help and feedback"], ["Kirim masukan", "Send feedback"], ["Laporkan masalah teknis", "Report technical issues"], ["Dapatkan bantuan, hubungi kami", "Get help, contact us"], ["Ketentuan dan Kebijakan Privasi", "Terms and Privacy Policy"], ["Lisensi", "Licenses"], ["Penyimpanan dan data", "Storage and data"], ["Kontrol orang tua", "Parental controls"], ["Izinkan efek kamera", "Allow camera effects"], ["Bisukan penelepon tidak dikenal", "Silence unknown callers"], ["Lindungi alamat IP dalam panggilan", "Protect IP address in calls"], ["Kunci aplikasi (Face ID / PIN)", "App lock (Face ID / PIN)"], ["Pesan sementara", "Disappearing messages"], ["Timer pesan default", "Default message timer"], ["GiChat Terkunci", "GiChat Locked"], ["Buka dengan Face ID", "Unlock with Face ID"], ["Gunakan Face ID atau ketuk tombol di bawah untuk membuka", "Use Face ID or tap the button below to unlock"], ["Teks saja", "Text only"], ["Pakai inisial", "Use initials"], ["Pengaturan privasi diperbarui", "Privacy settings updated"], ["Profil diperbarui", "Profile updated"], ["Postingan diterbitkan", "Post published"], ["Postingan dihapus", "Post deleted"], ["Status dipublikasikan", "Status published"], ["Teks disalin", "Text copied"], ["Pesan disalin", "Message copied"], ["Pesan dihapus", "Message deleted"], ["Pesan diberi bintang", "Message starred"], ["Bintang dihapus", "Star removed"], ["Tautan disalin", "Link copied"], ["Tema diubah ke mode Terang", "Theme changed to Light mode"], ["Tema diubah ke mode Gelap", "Theme changed to Dark mode"], ["Wallpaper ruang chat diperbarui", "Chat wallpaper updated"], ["Warna bubble chat diperbarui", "Chat bubble color updated"], ["Ukuran teks obrolan diperbarui", "Chat text size updated"], ["Mode Kaca Ultra Transparan aktif", "Ultra Transparent glass mode on"], ["Mode Kaca Standar aktif", "Standard glass mode on"], ["Pengaturan diatur ulang", "Settings reset"], ["Atur ulang pengaturan?", "Reset settings?"], ["Atur ulang", "Reset"], ["Keluar dari akun?", "Sign out?"], ["Hapus akun?", "Delete account?"], ["Terjadi kesalahan, coba lagi", "Something went wrong, try again"], ["Kode salah", "Incorrect code"], ["PIN salah", "Incorrect PIN"], ["Rekaman dibatalkan", "Recording cancelled"], ["Izin mikrofon ditolak", "Microphone permission denied"], ["Pesan suara terlalu singkat", "Voice message too short"], ["Gagal mengunduh", "Download failed"], ["Mengunduh media…", "Downloading media…"], ["Mengunduh dokumen…", "Downloading document…"], ["Kirim lampiran", "Send attachment"], ["Lampirkan file", "Attach file"], ["Buka kamera", "Open camera"], ["Rekam pesan suara", "Record voice message"], ["Kirim pesan suara", "Send voice message"], ["Batalkan rekaman", "Cancel recording"], ["Emoji dan stiker", "Emoji and stickers"], ["Tersedia di GiChat", "Available on GiChat"], ["Ada di GiChat", "On GiChat"], ["Grup aktif", "Active group"], ["Belum ada postingan. Tulis yang pertama di atas.", "No posts yet. Write the first one above."], ["Akun", "Account"], ["Obrolan", "Chats"], ["Panggilan", "Calls"], ["Sosial", "Social"], ["Tentang", "About"], ["Atur privasi Anda dan pilih pengaturan yang tepat untuk Anda.", "Control your privacy and choose the right settings for you."], ["Wajibkan Face ID atau PIN untuk membuka GiChat.", "Require Face ID or PIN to unlock GiChat."], ["Gunakan efek di kamera dan panggilan video.", "Use effects in the camera and video calls."], ["Panggilan dari nomor tidak dikenal akan dibisukan", "Calls from unknown numbers will be silenced"], ["Jika Anda mematikan tanda dibaca, Anda tidak dapat melihat tanda dibaca dari orang lain. Tanda dibaca selalu dikirim untuk obrolan grup.", "If you turn off read receipts, you won't be able to see read receipts from other people. Read receipts are always sent for group chats."], ["Daftar obrolan tempat Anda membagikan lokasi langsung.", "List of chats where you are sharing your live location."], ["Mulai obrolan baru dengan pesan sementara sesuai timer Anda.", "Start new chats with disappearing messages set to your timer."], ["Tidak ada, Semua orang", "Nobody, Everyone"], ["Kontak saya, Semua orang", "My contacts, Everyone"], ["Semua orang, Semua orang", "Everyone, Everyone"], ["Kontak saya kecuali...", "My contacts except..."], ["Bagikan hanya dengan...", "Only share with..."], ["Mati", "Off"], ["Bawaan", "Default"], ["Nama pengguna", "Username"], ["Bio", "Bio"], ["Hapus", "Clear"], ["Catatan", "Note"], ["+ Catatan", "+ Note"], ["Laporan saluran", "Channel reports"], ["24 Jam", "24 Hours"], ["7 Hari", "7 Days"], ["90 Hari", "90 Days"], ["Doodle", "Doodle"], ["Senja", "Sunset"], ["Bawaan (Tri-tone)", "Default (Tri-tone)"], ["Kaca Kristal", "Crystal Glass"], ["Tetes Bambu", "Bamboo Drop"], ["Denting Aurora", "Aurora Chime"], ["Nada Dering & Suara Notifikasi", "Nada Dering & Suara Notifikasi"], ["Lainnya", "More"], ["Diarsipkan (Kembali ke Semua)", "Archived (Kembali ke Semua)"], ["Obrolan terkunci (Kembali ke Semua)", "Locked chats (Kembali ke Semua)"], ["Versi 0.0.1 Alpha", "Version 0.0.1 Alpha"], ["Pesan", "Messages"], ["Video", "Video"], ["Stiker", "Sticker"], ["Anda", "You"], ["Pilih file gambar yang valid", "Select a valid image file"], ["Notifikasi keamanan diaktifkan", "Security notifications on"], ["Notifikasi keamanan dimatikan", "Security notifications off"], ["Privacy checkup: Semua perlindungan akun Anda aktif ✓", "Privacy checkup: all your account protections are active ✓"], ['Diblokir', 'Blocked'], ['Baru saja', 'Just now'], ['Kemarin', 'Yesterday'], ['Diedit', 'Edited'], ['Publik', 'Public']], cur='id';
 var ATTRS=['placeholder','aria-label','title','alt'];
 var MONTHS={id:['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'],en:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']};
 /* pola dinamis: {0},{1} = bagian variabel; urutan [id,en] */
@@ -11814,7 +11870,7 @@ function showTyping(chat,delay,dur){
     var box=document.getElementById('roomMessagesList');if(!box||document.getElementById('gcTypingRow'))return;
     var dark=document.getElementById('appShell').classList.contains('dark-theme'),r=appearanceState.bubbleRadius;
     var row=document.createElement('div');row.id='gcTypingRow';row.className='gc-typing-row';
-    row.innerHTML='<div class="gc-typing" style="border-radius:'+r+'px '+r+'px '+r+'px 4px;" aria-label="..."><i></i><i></i><i></i><i></i><i></i></div>';
+    row.innerHTML='<div class="gc-typing" style="border-radius:'+r+'px '+r+'px '+r+'px 4px;" aria-label="Sedang mengetik"><i></i><i></i><i></i></div>';
     box.appendChild(row);box.scrollTo({top:box.scrollHeight,behavior:'smooth'});
     if(dur!==0)tmr=setTimeout(function(){clearTyping(false);},dur||2600);
   },delay===undefined?900:delay);
@@ -11828,6 +11884,7 @@ window.renderRoomMessages=function(){
   if(chat){
     var n=chat.messages.length;
     if(prev.chat===chat&&n===prev.n+1&&chat.messages[n-1].from==='me'){
+      if(chat.fbId&&window.gcSendTyping)window.gcSendTyping(null,false);
       var row=document.getElementById('room-msg-'+(n-1)),b=row&&row.firstElementChild;
       if(b){b.classList.add('gc-pop-me');}
       var box=document.getElementById('roomMessagesList');if(box)box.scrollTo({top:box.scrollHeight,behavior:'smooth'});
@@ -11842,13 +11899,16 @@ try{
   var bc=new BroadcastChannel('gichat_typing'),tId=Math.random().toString(36).slice(2),lastSent=0,hideT=null;
   var inp=document.getElementById('roomMessageInput');
   if(inp)inp.addEventListener('input',function(){
-    if(!currentRoomChat||!inp.value.trim()){return;}
+    var c=currentRoomChat;if(!c)return;
+    if(c.fbId){if(window.gcSendTyping)window.gcSendTyping(c,!!inp.value.trim());return;}
+    if(!inp.value.trim()){return;}
     var n=Date.now();if(n-lastSent<1500)return;lastSent=n;
-    bc.postMessage({t:'typing',from:tId,chat:currentRoomChat.id});
+    bc.postMessage({t:'typing',from:tId,chat:c.id});
   });
+  if(inp)inp.addEventListener('blur',function(){if(window.gcSendTyping)window.gcSendTyping(null,false);});
   bc.onmessage=function(e){
     var d=e.data;if(!d||d.from===tId||d.t!=='typing')return;
-    if(!currentRoomChat||currentRoomChat.id!==d.chat)return;
+    if(!currentRoomChat||currentRoomChat.fbId||currentRoomChat.id!==d.chat)return;
     window.gcSetTyping(currentRoomChat,true);
     clearTimeout(hideT);hideT=setTimeout(function(){window.gcSetTyping(currentRoomChat,false);},3200);
   };
@@ -12964,7 +13024,8 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.add
     storyViewerIdx = idx; storyPaused = false; clearInterval(storyTimerInterval); $('gsPause').innerHTML = PAUSE;
 
     $('storyViewerName').textContent = st.name;
-    var av = $('storyViewerAvatar'); av.textContent = st.initials; av.style.background = st.avatarBg;
+    var av = $('storyViewerAvatar'), avPh = avatarPhotoOf(st.fbUid, st === myStory);
+    if (avPh) { av.style.background = 'transparent'; av.innerHTML = avatarInner(avPh, ''); } else { av.textContent = st.initials; av.style.background = st.avatarBg; }
     var hd = M.querySelector('.sv-head'); hd.classList.remove('gs-sw'); void hd.offsetWidth; if (live) hd.classList.add('gs-sw');
     $('storyReplyArea').classList.toggle('hidden', idx === -1);
     $('storyEmojiTray').classList.add('hidden'); $('storyReplyInput').value = '';
@@ -13148,7 +13209,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.add
     var row = function (a) {
       var st = a.st, its = itemsOf(st);
       return '<div onclick="openStoryViewer(' + a.idx + ')" class="tactile-row gs-row" style="--i:' + (n++) + '"><div class="gs-ring">' + ringSvg(st) +
-        '<div class="avatar-circle" style="width:46px;height:46px;background:' + st.avatarBg + ';font-size:14px;border:2px solid var(--bg-card)">' + escapeHtml(st.initials) + '</div></div>' +
+        '<div class="avatar-circle" style="width:46px;height:46px;background:' + (avatarPhotoOf(st.fbUid) ? 'transparent' : st.avatarBg) + ';font-size:14px;border:2px solid var(--bg-card)">' + avatarInner(avatarPhotoOf(st.fbUid), st.initials) + '</div></div>' +
         '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px;color:var(--text-strong)">' + escapeHtml(st.name) + '</div>' +
         '<div style="font-size:12.5px;color:var(--text-secondary)">' + (its[its.length - 1].time || st.time) + '</div></div></div>';
     };
@@ -14057,7 +14118,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.add
       var dn = $('profileDisplayName'); if (dn) dn.textContent = d.name;
       window.giUserPhone = u.phoneNumber || window.giUserPhone;
       if (window.giUserPhone && typeof userPhone !== 'undefined') userPhone = window.giUserPhone;
-      if (typeof userUsername !== 'undefined') userUsername = '@' + (d.name.toLowerCase().replace(/[^a-z0-9_.]/g, '') || 'gi');
+      if (typeof userUsername !== 'undefined') userUsername = '@' + (d.name.toLowerCase().replace(/[^a-z0-9_.]/g, '') || 'user');
       if (typeof userProfilePhotoUrl !== 'undefined') { userProfilePhotoUrl = d.photoURL || null; draftProfilePhotoUrl = userProfilePhotoUrl; }
       if (typeof syncAllProfileAvatars === 'function') syncAllProfileAvatars();
       if (typeof renderHomeFeedAndStories === 'function') renderHomeFeedAndStories();
@@ -14698,6 +14759,7 @@ async function start(u) {
   stop();
   me = { uid: u.uid, ...snap.data() };
   names.set(u.uid, me.displayName);
+  applyIdentity();
   chatsData.length = 0; byFb.clear();
   $('fbAuth').classList.add('off');
   try { localStorage.setItem('gichat_session_v1', '1'); } catch (e) {}
@@ -14739,10 +14801,30 @@ window.gcSaveProfile = async function (p) {
     try { showToast('Profil tersimpan di perangkat ini, gagal sinkron: ' + (e.code || e.message)); } catch (x) {}
   }
 };
+/* Pasang identitas akun (nama & username hasil daftar) ke UI sebelum snapshot profil datang.
+   Tanpa ini, user baru (belum punya pfName) tetap melihat nama bawaan HTML. */
+function applyIdentity() {
+  try {
+    const nm = me.pfName || me.displayName;
+    const el = $('profileDisplayName'); if (el && nm) el.textContent = nm;
+    if (typeof userUsername !== 'undefined' && me.username) userUsername = '@' + me.username;
+    syncAllProfileAvatars();
+    if (typeof renderHomeFeedAndStories === 'function') renderHomeFeedAndStories();
+  } catch (e) { console.warn('apply identity', e); }
+}
 function applyMyProfile(d) {
   try {
     const t = (id, v) => { const el = $(id); if (el && v != null && v !== '') el.textContent = v; };
-    t('profileDisplayName', d.pfName); t('profileBioText', d.pfBio); t('profileNoteText', d.pfNote);
+    t('profileDisplayName', d.pfName || d.displayName); t('profileNoteText', d.pfNote);
+    if (typeof d.pfBio === 'string') { const be = $('profileBioText'); if (be) be.textContent = d.pfBio; }
+    /* kalau form edit sedang terbuka dan kolomnya belum diubah user, ikut nilai terbaru dari server */
+    const mdl = $('profileEditModal');
+    if (mdl && !mdl.classList.contains('hidden')) {
+      [['editBioInput', 'profileBioText'], ['editNoteInput', 'profileNoteText']].forEach(([i, o]) => {
+        const inp = $(i), out = $(o);
+        if (inp && out && inp.value === (inp.dataset.orig || '')) { inp.value = out.textContent.trim(); inp.dataset.orig = inp.value; }
+      });
+    }
     if ('pfPhoto' in d) { userProfilePhotoUrl = d.pfPhoto || null; draftProfilePhotoUrl = userProfilePhotoUrl; }
     syncAllProfileAvatars();
     if (typeof renderHomeFeedAndStories === 'function') renderHomeFeedAndStories();
@@ -14919,6 +15001,28 @@ window.gcApplyPresence = function () {
   try { const m = $('contact-profile-modal'); if (m && !m.classList.contains('hidden')) { const st = $('cpStatusText'); if (st) { st.textContent = l.t; st.style.color = l.c; st.classList.toggle('hidden', !l.t); } } } catch (e) {}
 };
 
+/* ===== "Sedang mengetik" (nyata, antar pengguna) =====
+   Pengirim menulis tyIn (id chat tujuan) + tyAt (penanda yang berubah tiap denyut) ke users/{uid}.
+   Dipisah dari dokumen chats/{id} supaya tidak memicu render ulang seluruh ruang obrolan. */
+let tyChat = null, tyLast = 0, tyStop = null;
+window.gcSendTyping = function (c, on) {
+  if (!me) return;
+  clearTimeout(tyStop);
+  if (!on) {
+    if (!tyChat) return;
+    tyChat = null; tyLast = 0;
+    setDoc(doc(db, 'users', me.uid), { tyIn: '', tyAt: Date.now() }, { merge: true }).catch(() => {});
+    return;
+  }
+  if (!c || !c.fbId || c.isGroup || c.isBlocked) return;
+  tyStop = setTimeout(() => window.gcSendTyping(null, false), 4000); /* berhenti ngetik -> sinyal dicabut */
+  const n = Date.now();
+  if (tyChat === c.fbId && n - tyLast < 3000) return; /* denyut tiap 3 detik, hemat tulis Firestore */
+  tyChat = c.fbId; tyLast = n;
+  setDoc(doc(db, 'users', me.uid), { tyIn: c.fbId, tyAt: n }, { merge: true }).catch(() => {});
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) window.gcSendTyping(null, false); });
+
 function watchPeer(c, uid) {
   unsubs.push(onSnapshot(doc(db, 'users', uid), snap => {
     if (!snap.exists()) return;
@@ -14926,6 +15030,19 @@ function watchPeer(c, uid) {
     const changed = c.photo !== ph; c.photo = ph; c.peerUid = uid;
     c.peerPres = { at: d.psAt && d.psAt.toMillis ? d.psAt.toMillis() : 0, on: d.psOn === true, seen: d.psSeen !== false, onl: d.psOnline !== false };
     try { window.gcApplyPresence(); } catch (e) {}
+    try {
+      /* "sedang mengetik": bereaksi pada PERUBAHAN tyAt (bukan membandingkan jam), snapshot pertama diabaikan */
+      const sig = d.tyAt || 0;
+      if (c._tySig === undefined) c._tySig = sig;
+      else if (sig !== c._tySig) {
+        c._tySig = sig; clearTimeout(c._tyT);
+        const hide = () => { if (currentRoomChat === c && window.gcSetTyping) window.gcSetTyping(c, false); };
+        if (d.tyIn && d.tyIn === c.fbId) {
+          if (currentRoomChat === c && window.gcSetTyping) window.gcSetTyping(c, true);
+          c._tyT = setTimeout(hide, 5000); /* pengaman kalau sinyal "berhenti" tidak sempat terkirim */
+        } else hide();
+      }
+    } catch (e) {}
     if (d.pfBio) {
       const ex = contactExtraInfo[c.id] || (contactExtraInfo[c.id] = { phone: '+62 812-0000-000' + c.id, bio: '', bioDate: '' });
       ex.bio = d.pfBio;
@@ -14934,6 +15051,7 @@ function watchPeer(c, uid) {
     }
     if (changed) {
       try { renderChatList(); } catch (e) {}
+      try { if (window.gcPeerPhotoChanged) window.gcPeerPhotoChanged(); } catch (e) {}
       try {
         if (currentRoomChat === c) {
           const av = $('roomAvatar');
@@ -15875,7 +15993,7 @@ try {
    Hanya kontak (obrolan langsung) yang ada di "audience" yang bisa membaca. Butuh Firestore Rules (lihat firestore-rules-tambahan.txt). */
 import { getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, orderBy, where, onSnapshot, serverTimestamp, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, orderBy, where, onSnapshot, serverTimestamp, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = getApp(), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
@@ -15892,12 +16010,41 @@ const seenSet = loadSet(KS), hidden = loadSet(KH);
 
 /* ---------- util ---------- */
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-const myName = () => (($('profileDisplayName') || {}).textContent || '').trim() || 'Gi';
+const myName = () => (($('profileDisplayName') || {}).textContent || '').trim() || 'Pengguna';
 const ini = n => String(n).trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '?';
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 const ms = t => (t && t.toMillis) ? t.toMillis() : (typeof t === 'number' ? t : Date.now());
 const chatOf = u => chatsData.find(c => !c.isGroup && c.members && u !== uid && c.members.indexOf(u) > -1);
 const nameOfUid = u => { const c = chatOf(u); return c ? c.name : 'Seseorang'; };
+/* foto profil untuk avatar feed, status & komentar.
+   - Kontak (ada di daftar chat): c.photo dari watchPeer (users/{uid}.pfPhoto, sudah menghormati pfShow). Tidak di-fetch ulang.
+   - Bukan kontak (mis. pengomentar teman bersama): diambil sekali dari users/{uid}, di-cache selama sesi.
+     Gagal/ditolak rules -> dicache null (tetap inisial), tidak dicoba berulang. */
+const phCache = new Map(), phBusy = new Set();
+window.gcPeerPhoto = u => {
+  if (!u || u === uid) return null;
+  const c = chatOf(u);
+  if (c) return c.photo || null;
+  if (phCache.has(u)) return phCache.get(u);
+  if (uid && !phBusy.has(u) && phBusy.size < 8) {
+    const me0 = uid; phBusy.add(u);
+    getDoc(doc(db, 'users', u)).then(sn => {
+      const d = sn.exists() ? sn.data() : {};
+      if (uid === me0) phCache.set(u, d.pfShow === false ? null : (d.pfPhoto || null));
+    }).catch(() => { if (uid === me0) phCache.set(u, null); })
+      .finally(() => { phBusy.delete(u); if (uid === me0) window.gcPeerPhotoChanged(); });
+  }
+  return null;
+};
+let avT = null;
+window.gcPeerPhotoChanged = function () {
+  clearTimeout(avT);
+  avT = setTimeout(function again() {
+    const a = document.activeElement; /* jangan ganggu orang yang sedang menulis komentar/edit */
+    if (a && /^(commentInput|editPostInput)-/.test(a.id || '')) { avT = setTimeout(again, 1500); return; }
+    try { renderHomeFeedAndStories(); } catch (e) {}
+  }, 250);
+};
 function contactUids() {
   const s = new Set();
   chatsData.forEach(c => { if (c.isGroup || c.isBlocked || !c.fbId || !c.members) return; c.members.forEach(m => { if (m !== uid) s.add(m); }); });
@@ -16050,7 +16197,7 @@ function syncPosts() {
     if (!p) { p = { id: ++nid, fid: x.id, comments: [], shares: 0, videos: [] }; feedPosts.push(p); }
     const ch = mine ? null : chatOf(x.owner), name = mine ? myName() : (ch ? ch.name : (x.name || 'Kontak'));
     Object.assign(p, {
-      mine, author: name, avatarBg: mine ? '#2563EB' : 'hsl(' + hue(name) + ',55%,45%)', initials: ini(name), time: rel(ts),
+      mine, owner: x.owner, author: name, avatarBg: mine ? '#2563EB' : 'hsl(' + hue(name) + ',55%,45%)', initials: ini(name), time: rel(ts),
       content: x.content || '', bannerBg: x.bannerBg || null, photos: x.photos || [], audio: x.audio || null, loc: x.loc || null,
       likes: lb.length, liked: lb.indexOf(uid) > -1, edited: !!x.edited, _ts: ts, _lb: lb, _aud: x.audience || []
     });
@@ -16091,7 +16238,7 @@ function watchComments(p) {
     first = false;
     lp.comments = snap.docs.map(d => {
       const c = d.data({ serverTimestamps: 'estimate' }), ch = chatOf(c.uid);
-      return { user: c.uid === uid ? myName() : (ch ? ch.name : (c.name || 'Pengguna')), text: c.text || '', cid: d.id, uid: c.uid };
+      return { user: c.uid === uid ? myName() : (ch ? ch.name : (c.name || 'Pengguna')), text: c.text || '', cid: d.id, uid: c.uid, mine: c.uid === uid, time: c.createdAt ? rel(ms(c.createdAt)) : '' };
     });
     safeRender();
   }, e => console.warn('[GiChat/comments]', e)));
@@ -16168,6 +16315,7 @@ function teardown() {
   unsubs.forEach(f => { try { f(); } catch (e) {} }); unsubs = [];
   cUnsubs.forEach(f => { try { f(); } catch (e) {} }); cUnsubs.clear();
   const had = uid; uid = null; remoteStories = []; postDocs = []; ownDoc = false; ownCreated = 0;
+  phCache.clear(); phBusy.clear();
   for (let i = feedPosts.length - 1; i >= 0; i--) if (feedPosts[i].fid) feedPosts.splice(i, 1);
   storiesData.length = 0;
   if (myStory && myStory._fb === true) myStory = null;
