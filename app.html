@@ -15435,17 +15435,14 @@ setMode(false);
 /* Lapisan header: bagian paling atas (setinggi status bar) SOLID dengan warna yang sama persis dengan strip status bar
    (--gc-top, diisi dari JS), lalu memudar halus ke transparan ke bawah (efek kabut) tanpa garis tepi keras.
    Jadi status bar + header tampil menyatu, tidak belang. */
-#chatRoomHeader::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-30px;z-index:-1;pointer-events:none;
-  background:linear-gradient(to bottom,
-    var(--gc-top) 0,
-    var(--gc-top) var(--gc-sa),
-    color-mix(in srgb,var(--gc-top) 78%,transparent) calc(var(--gc-sa) + 12px),
-    color-mix(in srgb,var(--gc-top) 52%,transparent) calc(100% - 34px),
-    color-mix(in srgb,var(--gc-top) 0%,transparent) 100%);
-  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
-  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 34px),transparent 100%);
-  mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 34px),transparent 100%);
-  box-shadow:none}
+#chatRoomHeader::before{content:"";position:absolute;left:0;right:0;top:0;height:46px;z-index:-1;pointer-events:none;
+  /* gaya WhatsApp: tidak ada pita header. Hanya pudar tipis di tepi atas supaya strip status bar
+     (warna = bagian atas wallpaper) menyatu dengan wallpaper; pil tombol tetap melayang di atas wallpaper. */
+  background:linear-gradient(to bottom,var(--gc-top) 0,color-mix(in srgb,var(--gc-top) 55%,transparent) 45%,color-mix(in srgb,var(--gc-top) 0%,transparent) 100%);
+  -webkit-backdrop-filter:none;backdrop-filter:none;-webkit-mask-image:none;mask-image:none;box-shadow:none}
+/* Mode aplikasi (Home Screen / sudah dikemas): wallpaper sudah digambar sampai tepi atas layar di bawah status bar,
+   jadi tidak perlu lapisan apa pun di header. */
+html.gc-ios-sa #chatRoomHeader::before{display:none}
 #chatRoomFooter{isolation:isolate}
 #chatRoomFooter::before{content:"";position:absolute;left:0;right:0;bottom:0;top:-18px;z-index:-1;pointer-events:none;
   background:linear-gradient(to top,var(--gc-hdr) 0%,var(--gc-hdr) 50%,transparent 100%);
@@ -15460,7 +15457,10 @@ setMode(false);
    supaya lapisan blur header (#chatRoomHeader::before) yang sudah mulai dari top:0 tampil sampai ke tepi atas layar. */
 #gcTopTint{transition:opacity .2s ease}
 html.gc-ios-sa #gcTopTint{display:none !important}
-html:has(#chatRoomModal:not(.hidden)) #gcTopTint{opacity:0 !important;visibility:hidden}
+/* Safari iOS 26 mengambil warna strip status bar dari elemen fixed yang menempel di tepi atas layar.
+   Saat ruang obrolan terbuka strip ini TETAP ditampilkan (tidak disembunyikan), warnanya = --gc-top / warna header,
+   jadi status bar ikut berwarna sama dengan bagian atas header (yang juga solid dengan warna itu). */
+html:has(#chatRoomModal:not(.hidden)) #gcTopTint{opacity:1 !important;visibility:visible !important;z-index:60;height:max(env(safe-area-inset-top,0px),6px)}
 </style>
 <script id="gcRoomUiJs">
 (function () {
