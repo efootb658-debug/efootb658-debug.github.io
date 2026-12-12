@@ -4757,7 +4757,14 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
         <div class="ap-section">
           <div class="ap-head"><span class="ap-title">Efek kaca liquid glass dock</span></div>
           <div class="ap-card">
-            <div class="ap-grid c2"><button id="glassBtn-standard" onclick="setDockGlassMode('standard')" class="tactile ap-tile selected"><span class="ap-thumb ap-dock-thumb"><span class="ap-dockpill"><i></i><i></i><i></i><i></i></span><span class="ap-tick"><svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span><span>Standar</span></button><button id="glassBtn-ultra" onclick="setDockGlassMode('ultra')" class="tactile ap-tile"><span class="ap-thumb ap-dock-thumb"><span class="ap-dockpill ultra"><i></i><i></i><i></i><i></i></span><span class="ap-tick"><svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span><span>Ultra Transparan</span></button></div>
+            <div class="ap-sub" style="display:flex;justify-content:space-between;align-items:center">Transparansi dock <span id="dGlassVal" style="font-weight:600;opacity:.75">30%</span></div>
+            <div class="gc-bscale">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="5" stroke-dasharray="2.5 2.5"/></svg>
+              <input id="dGlassRange" type="range" min="0" max="100" step="1" value="30" aria-label="Transparansi dock"
+                oninput="setDockGlassLevel(this.value)" onchange="setDockGlassLevel(this.value, true)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="5"/></svg>
+            </div>
+            <div style="font-size:12.5px;color:var(--text-secondary);padding:2px 2px 0;line-height:1.4">Geser ke kiri supaya dock makin bening, ke kanan supaya makin pekat dan tidak blur.</div>
           </div>
         </div>
       </div>
@@ -15081,20 +15088,30 @@ const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','
    psSeen / psOnline (mengikuti pengaturan privasi "Last seen & online"). */
 let psTimer = null, psSig = '', psWatch = null;
 function psPrivacy() {
-  let seen = true, onl = true;
-  try { const p = String(privacyState.lastSeen || '').split(','); seen = (p[0] || '').trim() !== 'Nobody'; onl = (p[1] || '').trim() !== 'Nobody'; } catch (e) {}
-  return { seen, onl };
+  let sm = 'Everyone', om = 'Everyone', allow = [];
+  try {
+    const p = String(privacyState.lastSeen || '').split(',');
+    sm = (p[0] || 'Everyone').trim(); const o = (p[1] || 'Everyone').trim();
+    om = o === 'Same as last seen' ? sm : o;
+  } catch (e) {}
+  try {
+    const st = new Set();
+    chatsData.forEach(c => { if (c.isGroup || c.isBlocked || !c.members) return; c.members.forEach(m => { if (me && m !== me.uid) st.add(m); }); });
+    allow = Array.from(st);
+  } catch (e) {}
+  return { seen: sm !== 'Nobody', onl: om !== 'Nobody', sm, om, allow };
 }
+function psSigOf(pv) { return pv.sm + '|' + pv.om + '|' + pv.allow.length; }
 function psWrite(on) {
   if (!me) return;
-  const pv = psPrivacy(); psSig = pv.seen + '|' + pv.onl;
-  setDoc(doc(db, 'users', me.uid), { psAt: serverTimestamp(), psOn: !!on, psSeen: pv.seen, psOnline: pv.onl }, { merge: true }).catch(() => {});
+  const pv = psPrivacy(); psSig = psSigOf(pv);
+  setDoc(doc(db, 'users', me.uid), { psAt: serverTimestamp(), psOn: !!on, psSeen: pv.seen, psOnline: pv.onl, psSeenM: pv.sm, psOnlineM: pv.om, psAllow: pv.allow }, { merge: true }).catch(() => {});
 }
 function startPresence() {
   stopPresence();
   psWrite(!document.hidden);
   psTimer = setInterval(() => {
-    const pv = psPrivacy(), sig = pv.seen + '|' + pv.onl;
+    const pv = psPrivacy(), sig = psSigOf(pv);
     if (!document.hidden) psWrite(true); else if (sig !== psSig) psWrite(false);
   }, 25000);
   psWatch = setInterval(() => { try { window.gcApplyPresence(); } catch (e) {} }, 15000);
@@ -15163,7 +15180,7 @@ function watchPeer(c, uid) {
     if (!snap.exists()) return;
     const d = snap.data(), ph = d.pfShow === false ? null : (d.pfPhoto || null);
     const changed = c.photo !== ph; c.photo = ph; c.peerUid = uid;
-    c.peerPres = { at: d.psAt && d.psAt.toMillis ? d.psAt.toMillis() : 0, on: d.psOn === true, seen: d.psSeen !== false, onl: d.psOnline !== false };
+    c.peerPres = { at: d.psAt && d.psAt.toMillis ? d.psAt.toMillis() : 0, on: d.psOn === true, seen: d.psSeenM ? (d.psSeenM === 'Everyone' || (d.psSeenM === 'My contacts' && (d.psAllow || []).indexOf(me.uid) > -1)) : d.psSeen !== false, onl: d.psOnlineM ? (d.psOnlineM === 'Everyone' || (d.psOnlineM === 'My contacts' && (d.psAllow || []).indexOf(me.uid) > -1)) : d.psOnline !== false };
     try { window.gcApplyPresence(); } catch (e) {}
     try {
       /* "sedang mengetik": bereaksi pada PERUBAHAN tyAt (bukan membandingkan jam), snapshot pertama diabaikan */
@@ -16385,7 +16402,7 @@ function onPosts(snap) {
     if (ch.type !== 'modified') return;
     const x = ch.doc.data(); if (x.owner !== uid) return;
     const p = feedPosts.find(q => q.fid === ch.doc.id), old = new Set(p ? (p._lb || []) : (x.likedBy || []));
-    (x.likedBy || []).forEach(u => { if (u !== uid && !old.has(u)) toast(nameOfUid(u) + ' menyukai postingan Anda'); });
+    (x.likedBy || []).forEach(u => { if (u !== uid && !old.has(u)) { (window.__gcLikeTs = window.__gcLikeTs || {})['l:' + ch.doc.id + ':' + u] = Date.now(); toast(nameOfUid(u) + ' menyukai postingan Anda'); } });
   });
   postDocs = snap.docs.map(d => Object.assign({ id: d.id }, d.data({ serverTimestamps: 'estimate' })));
   postsReady = true; syncPosts();
@@ -16404,7 +16421,7 @@ function watchComments(p) {
     first = false;
     lp.comments = snap.docs.map(d => {
       const c = d.data({ serverTimestamps: 'estimate' }), ch = chatOf(c.uid);
-      return { user: c.uid === uid ? myName() : (ch ? ch.name : (c.name || 'Pengguna')), text: c.text || '', cid: d.id, uid: c.uid, mine: c.uid === uid, time: c.createdAt ? rel(ms(c.createdAt)) : '' };
+      return { user: c.uid === uid ? myName() : (ch ? ch.name : (c.name || 'Pengguna')), text: c.text || '', cid: d.id, uid: c.uid, mine: c.uid === uid, time: c.createdAt ? rel(ms(c.createdAt)) : '', ts: c.createdAt ? ms(c.createdAt) : 0 };
     });
     safeRender();
   }, e => console.warn('[GiChat/comments]', e)));
@@ -16984,12 +17001,13 @@ window.renderRoomMessages = function () {
     feedPosts.forEach(function (p) {
       if (!p.mine || !p.fid) return;
       load(p.owner);
-      var add = function (key, who, what) {
-        if (!store[key]) { store[key] = { t: Date.now(), r: 0 }; dirty = true; }
-        out.push({ key: key, who: who, what: what, pid: p.id, snip: p.content || 'Foto', t: store[key].t, r: store[key].r });
+      var add = function (key, who, what, cid, ctext, ts) {
+        if (!store[key]) { store[key] = { t: ts || Date.now(), r: 0 }; dirty = true; }
+        else if (ts && store[key].t !== ts) { store[key].t = ts; dirty = true; }
+        out.push({ key: key, who: who, what: what, cid: cid, ctext: ctext, pid: p.id, snip: p.content || 'Foto', t: store[key].t, r: store[key].r });
       };
-      (p._lb || []).forEach(function (u) { if (u !== p.owner) add('l:' + p.fid + ':' + u, nameOf(u), 'menyukai postingan Anda'); });
-      p.comments.forEach(function (c) { if (!c.mine && c.cid) add('c:' + c.cid, c.user, 'berkomentar: ' + c.text); });
+      (p._lb || []).forEach(function (u) { if (u !== p.owner) add('l:' + p.fid + ':' + u, nameOf(u), 'menyukai postingan Anda', null, null, (window.__gcLikeTs || {})['l:' + p.fid + ':' + u]); });
+      p.comments.forEach(function (c) { if (!c.mine && c.cid) add('c:' + c.cid, c.user, 'berkomentar: ' + c.text, c.cid, c.text, c.ts || 0); });
     });
     if (dirty) save();
     return out.sort(function (a, b) { return a.r - b.r || b.t - a.t; });
@@ -17008,31 +17026,71 @@ window.renderRoomMessages = function () {
     return r;
   };
 
+  var ICO_LK='<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 2.8 5 6.2 5c2 0 3.3 1.1 3.8 2 .5-.9 1.8-2 3.8-2 3.4 0 5.2 3.600 3.800 6.800C19.500 16.400 12 21 12 21z"/></svg>';
+  var ICO_CM='<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a1 1 0 011 1v11a1 1 0 01-1 1H9l-4.500 3.500a.5.5 0 01-.8-.4V17H4a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>';
+  function ago(t) {
+    var m = Math.floor((Date.now() - t) / 60000);
+    if (m < 1) return 'Baru saja';
+    if (m < 60) return m + ' mnt';
+    var h = Math.floor(m / 60); if (h < 24) return h + ' jam';
+    return Math.floor(h / 24) + ' hari';
+  }
   function fill() {
     var list = items(), box = document.querySelector('#gcNotifSheet .list');
+    var cnt = document.querySelector('#gcNotifSheet .sub');
+    if (cnt) { var n = list.filter(function (i) { return !i.r; }).length; cnt.textContent = n ? n + ' belum dibaca' : 'Semua sudah dibaca'; }
     box.innerHTML = list.length ? list.map(function (i) {
-      return '<button type="button" class="row' + (i.r ? '' : ' on') + '" data-pid="' + i.pid + '"><span><b>' + esc(i.who) + '</b> ' + esc(i.what) + '<small>' + esc(i.snip) + '</small></span></button>';
+      var isC = !!i.cid;
+      return '<button type="button" class="row' + (i.r ? '' : ' on') + '" data-pid="' + esc(i.pid) + '"' + (isC ? ' data-cid="' + esc(i.cid) + '"' : '') + '>' +
+        '<span class="ni ' + (isC ? 'cm' : 'lk') + '"><b>' + esc((i.who || '?').charAt(0).toUpperCase()) + '</b><i>' + (isC ? ICO_CM : ICO_LK) + '</i></span>' +
+        '<span class="nt"><span class="l1"><b>' + esc(i.who) + '</b> ' + (isC ? 'mengomentari postingan Anda' : 'menyukai postingan Anda') + '</span>' +
+        (isC ? '<span class="l2">' + esc(i.ctext) + '</span>' : '') +
+        '<small>' + esc(i.snip) + ' · ' + ago(i.t) + '</small></span>' +
+        (i.r ? '' : '<em></em>') + '</button>';
     }).join('') : '<p>Belum ada notifikasi.</p>';
   }
-  function close() {
-    var s = $('gcNotifSheet'); if (!s) return;
+  function dropSheet() { var s = $('gcNotifSheet'); if (s) s.remove(); }
+  function close(after) {
+    var s = $('gcNotifSheet'); if (!s || s.classList.contains('out')) return;
     items().forEach(function (i) { store[i.key].r = 1; });
-    save(); s.remove(); badge();
+    save(); badge();
+    s.classList.add('out');
+    setTimeout(function () { s.remove(); if (after) after(); }, 260);
+  }
+  function goTo(pid, cid) {
+    try { if (typeof activeTabIndex !== 'undefined' && activeTabIndex !== 0 && typeof switchTab === 'function') switchTab(0); } catch (e) {}
+    var p = feedPosts.find(function (x) { return String(x.id) === String(pid); });
+    if (!p) return;
+    if (cid) { feedOpenComments[p.id] = true; window.renderFeedPosts(); }
+    setTimeout(function () {
+      var post = document.querySelector('.fd-post[data-pid="' + p.id + '"]'); if (!post) return;
+      var target = post;
+      if (cid) {
+        var idx = p.comments.findIndex(function (c) { return String(c.cid) === String(cid); });
+        var cms = post.querySelectorAll('.fd-cm');
+        if (idx > -1 && cms[idx]) target = cms[idx];
+      }
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.remove('gc-hl'); void target.offsetWidth; target.classList.add('gc-hl');
+      setTimeout(function () { target.classList.remove('gc-hl'); }, 2000);
+    }, 60);
   }
   window.gcOpenNotif = function () {
-    close();
+    dropSheet();
     var el = document.createElement('div');
     el.id = 'gcNotifSheet';
-    el.innerHTML = '<div class="box"><div class="ttl">Notifikasi</div><div class="list no-scrollbar"></div></div>';
+    el.innerHTML = '<div class="box"><div class="grab"></div><div class="hd"><div class="ttl">Notifikasi</div><div class="sub"></div></div><div class="list no-scrollbar"></div></div>';
     el.addEventListener('click', function (e) {
       if (e.target === el) return close();
       var row = e.target.closest('.row'); if (!row) return;
-      close();
-      var post = document.querySelector('.fd-post[data-pid="' + row.dataset.pid + '"]');
-      if (post) post.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      var pid = row.dataset.pid, cid = row.dataset.cid;
+      close(function () { goTo(pid, cid); });
     });
     ($('appShell') || document.body).appendChild(el);
     fill();
+    setTimeout(function () { el.classList.add('live'); }, 800);
+    clearInterval(window.__gcNfTick);
+    window.__gcNfTick = setInterval(function () { if (!$('gcNotifSheet')) return clearInterval(window.__gcNfTick); fill(); }, 30000);
   };
 
   /* ---------- tarik untuk memuat ulang ---------- */
@@ -17067,6 +17125,17 @@ window.renderRoomMessages = function () {
   }
   page.addEventListener('touchend', end);
   page.addEventListener('touchcancel', end);
+  window.gcFeedRefresh = function () {
+    if (busy) return;
+    try { page.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { page.scrollTop = 0; }
+    ind.style.transition = 'height .28s ease';
+    busy = true; set(56); ind.classList.add('spin');
+    setTimeout(function () {
+      try { renderFeedStories(); window.renderFeedPosts(); } catch (e) {}
+      busy = false; ind.classList.remove('spin'); set(0);
+      if (!navigator.onLine) showToast('Lagi offline');
+    }, 900);
+  };
 })();
 </script>
 <style id="gcNotifCss">
@@ -17195,6 +17264,213 @@ gcStoryDot();
 /* teks bawaan lama dianggap kosong */
 (function(){var n=document.getElementById('profileNoteText');function c(){if(n.textContent==='Ada di GiChat')n.textContent='';}
 new MutationObserver(c).observe(n,{childList:true,characterData:true,subtree:true});c();})();
+</script>
+<style id="gcFixKbDockClear">
+/* [FIX 1] Bar chat nempel ke keyboard: buang padding safe-area saat keyboard terbuka */
+html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
+
+/* [FIX 2] Dock mode malam: clear ala iOS 27, tanpa garis putih di tepi */
+#appShell.dark-theme .liquid-glass-dock,
+#appShell.dark-theme .liquid-glass-dock.ultra-glass{
+  background:rgba(18,24,38,.16) !important;
+  -webkit-backdrop-filter:blur(22px) saturate(180%) !important;
+  backdrop-filter:blur(22px) saturate(180%) !important;
+  border:0 !important;
+  box-shadow:0 10px 28px -10px rgba(0,0,0,.45) !important;
+}
+#appShell.dark-theme .liquid-pill-indicator{
+  background:rgba(255,255,255,.14) !important;
+  -webkit-backdrop-filter:blur(8px) saturate(160%) !important;
+  backdrop-filter:blur(8px) saturate(160%) !important;
+  border:0 !important;
+  box-shadow:none !important;
+}
+</style>
+<script id="gcFixKbDockClearJs">
+(function(){
+  var root=document.documentElement;
+  function isComposer(e){return e&&e.id==='roomMessageInput';}
+  document.addEventListener('focusin',function(e){ if(isComposer(e.target)) root.classList.add('gc-kb-open'); });
+  document.addEventListener('focusout',function(e){
+    if(!isComposer(e.target)) return;
+    setTimeout(function(){ if(!isComposer(document.activeElement)) root.classList.remove('gc-kb-open'); },60);
+  });
+})();
+</script>
+<style id="gcFixTabNotif">
+/* Notifikasi: tampilan rapi + animasi halus (menimpa aturan lama) */
+#gcNotifSheet{background:rgba(15,23,42,.38);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:gcNfFade .32s ease both;}
+#gcNotifSheet .box{height:auto;max-height:72%;min-height:38%;gap:6px;padding:8px 14px calc(14px + env(safe-area-inset-bottom,0px));border-radius:30px 30px 0 0;box-shadow:0 -14px 40px -12px rgba(0,0,0,.35);animation:gcNfUp .46s cubic-bezier(.22,1,.36,1) both;will-change:transform;}
+#gcNotifSheet.out{animation:gcNfFadeOut .26s ease both;pointer-events:none;}
+#gcNotifSheet.out .box{animation:gcNfDown .26s cubic-bezier(.4,0,1,1) both;}
+#gcNotifSheet .grab{width:38px;height:5px;border-radius:999px;margin:4px auto 6px;background:var(--text-muted);opacity:.4;flex-shrink:0;}
+#gcNotifSheet .hd{text-align:center;flex-shrink:0;padding-bottom:6px;}
+#gcNotifSheet .ttl{font-size:17px;font-weight:800;letter-spacing:-.2px;}
+#gcNotifSheet .sub{font-size:12.5px;color:var(--text-muted);margin-top:1px;}
+#gcNotifSheet .list{padding-bottom:4px;}
+#gcNotifSheet .row{display:flex;align-items:center;gap:12px;padding:11px 12px;margin-bottom:8px;border-radius:20px;position:relative;transition:transform .18s ease,background-color .18s ease;animation:gcNfRow .42s cubic-bezier(.22,1,.36,1) both;}
+#gcNotifSheet .row:nth-child(2){animation-delay:.04s}#gcNotifSheet .row:nth-child(3){animation-delay:.08s}#gcNotifSheet .row:nth-child(4){animation-delay:.12s}#gcNotifSheet .row:nth-child(n+5){animation-delay:.16s}
+#gcNotifSheet .row:active{transform:scale(.98);}
+#gcNotifSheet .ni{position:relative;width:44px;height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:999px;background:var(--accent-blue-soft);color:var(--accent-blue);}
+#gcNotifSheet .ni>b{font-size:17px;font-weight:700;}
+#gcNotifSheet .ni>i{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;display:flex;align-items:center;justify-content:center;border-radius:999px;color:#fff;border:2px solid var(--bg-app);}
+#gcNotifSheet .ni.lk>i{background:#EF4444;}
+#gcNotifSheet .ni.cm>i{background:#2563EB;}
+#gcNotifSheet .nt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+#gcNotifSheet .l1{font-size:14px;line-height:1.3;}
+#gcNotifSheet .l2{font-size:13.5px;line-height:1.35;color:var(--text-primary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+#gcNotifSheet small{margin-top:0;max-width:none;font-size:12px;}
+#gcNotifSheet .row em{width:9px;height:9px;flex-shrink:0;border-radius:999px;background:var(--accent-blue);}
+@keyframes gcNfFade{from{opacity:0}}
+@keyframes gcNfFadeOut{to{opacity:0}}
+@keyframes gcNfUp{from{transform:translateY(100%)}}
+@keyframes gcNfDown{to{transform:translateY(100%)}}
+@keyframes gcNfRow{from{opacity:0;transform:translateY(14px)}}
+.gc-hl{animation:gcHl 1.9s ease both;border-radius:16px;}
+@keyframes gcHl{0%,55%{background-color:var(--accent-blue-soft);box-shadow:0 0 0 6px var(--accent-blue-soft)}100%{background-color:transparent;box-shadow:0 0 0 6px transparent}}
+#gcNotifSheet.live .row{animation:none}
+@media (prefers-reduced-motion:reduce){#gcNotifSheet,#gcNotifSheet .box,#gcNotifSheet .row{animation-duration:.01s}}
+</style>
+<script id="gcFixTabNotifJs">
+/* Spam tap dock: tab yang sudah aktif tidak memutar ulang animasi (penyebab layar goyang/kedip).
+   Tap Home saat sudah di Home = muat ulang feed. */
+(function () {
+  var orig = window.switchTab, last = null;
+  if (typeof orig !== 'function') return;
+  var names = ['home', 'calls', 'direct', 'chats', 'settings'];
+  window.switchTab = function (index) {
+    var panel = document.getElementById('tab-' + names[index]);
+    if (last === index && panel && !panel.classList.contains('hidden')) {
+      var pill = document.getElementById('dockActivePill');
+      if (pill) { pill.classList.remove('dragging'); pill.style.transform = 'translateX(' + index * 100 + '%)'; }
+      if (index === 0 && typeof window.gcFeedRefresh === 'function') window.gcFeedRefresh();
+      return;
+    }
+    last = index;
+    return orig.apply(this, arguments);
+  };
+})();
+</script>
+<style id="gcFixPrivGlass">
+/* Dock: transparansi diatur slider (--gc-dg 0 = bening, 1 = pekat) */
+#appShell .liquid-glass-dock,#appShell .liquid-glass-dock.ultra-glass{
+  background:rgba(255,255,255,calc(.04 + var(--gc-dg,.3)*.62)) !important;
+  -webkit-backdrop-filter:blur(calc(22px - var(--gc-dg,.3)*16px)) saturate(180%) !important;
+  backdrop-filter:blur(calc(22px - var(--gc-dg,.3)*16px)) saturate(180%) !important;
+}
+#appShell.dark-theme .liquid-glass-dock,#appShell.dark-theme .liquid-glass-dock.ultra-glass{
+  background:rgba(18,24,38,calc(.04 + var(--gc-dg,.3)*.7)) !important;
+  -webkit-backdrop-filter:blur(calc(22px - var(--gc-dg,.3)*16px)) saturate(180%) !important;
+  backdrop-filter:blur(calc(22px - var(--gc-dg,.3)*16px)) saturate(180%) !important;
+}
+/* Sheet pilihan privasi */
+#gcPrivSheet{position:absolute;inset:0;z-index:310;display:flex;align-items:flex-end;background:rgba(15,23,42,.38);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:gcNfFade .3s ease both;}
+#gcPrivSheet.out{animation:gcNfFadeOut .24s ease both;pointer-events:none;}
+#gcPrivSheet .box{width:100%;max-height:82%;display:flex;flex-direction:column;gap:4px;padding:8px 16px calc(14px + env(safe-area-inset-bottom,0px));border-radius:30px 30px 0 0;background:var(--bg-app);box-shadow:0 -14px 40px -12px rgba(0,0,0,.35);animation:gcNfUp .44s cubic-bezier(.22,1,.36,1) both;}
+#gcPrivSheet.out .box{animation:gcNfDown .24s cubic-bezier(.4,0,1,1) both;}
+#gcPrivSheet .grab{width:38px;height:5px;border-radius:999px;margin:4px auto 8px;background:var(--text-muted);opacity:.4;flex-shrink:0;}
+#gcPrivSheet .ttl{text-align:center;font-size:17px;font-weight:800;color:var(--text-strong);flex-shrink:0;}
+#gcPrivSheet .body{overflow-y:auto;min-height:0;padding:6px 0 2px;}
+#gcPrivSheet .sec{font-size:12.5px;font-weight:700;color:var(--text-secondary);padding:12px 4px 6px;letter-spacing:.2px;}
+#gcPrivSheet .grp{border-radius:20px;background:var(--bg-card);overflow:hidden;}
+#gcPrivSheet .opt{width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;background:none;color:var(--text-strong);font-size:15px;font-weight:500;text-align:left;transition:background-color .15s ease;}
+#gcPrivSheet .opt+.opt{border-top:.5px solid var(--border-light);}
+#gcPrivSheet .opt:active{background:var(--accent-blue-soft);}
+#gcPrivSheet .opt span{flex:1;}
+#gcPrivSheet .opt i{width:22px;height:22px;flex-shrink:0;border-radius:999px;border:2px solid var(--text-muted);display:flex;align-items:center;justify-content:center;transition:border-color .2s ease,background-color .2s ease;}
+#gcPrivSheet .opt i::after{content:"";width:10px;height:10px;border-radius:999px;background:#fff;transform:scale(0);transition:transform .22s cubic-bezier(.34,1.56,.64,1);}
+#gcPrivSheet .opt.on i{border-color:var(--accent-blue);background:var(--accent-blue);}
+#gcPrivSheet .opt.on i::after{transform:scale(1);}
+#gcPrivSheet .note{font-size:12.5px;line-height:1.45;color:var(--text-secondary);padding:10px 6px 2px;}
+#gcPrivSheet .done{margin-top:10px;padding:13px;border:none;border-radius:999px;background:var(--accent-blue);color:#fff;font-weight:700;font-size:15px;flex-shrink:0;}
+</style>
+<script id="gcFixPrivGlassJs">
+(function () {
+  /* ---------- Slider transparansi dock ---------- */
+  function applyLevel(v) {
+    var sh = document.getElementById('appShell'); if (sh) sh.style.setProperty('--gc-dg', (v / 100).toFixed(2));
+    var lbl = document.getElementById('dGlassVal'); if (lbl) lbl.textContent = v + '%';
+    var rg = document.getElementById('dGlassRange');
+    if (rg) { if (Number(rg.value) !== v) rg.value = v; rg.style.setProperty('--p', v + '%'); }
+  }
+  window.setDockGlassLevel = function (v, commit) {
+    v = Math.min(100, Math.max(0, Math.round(Number(v)) || 0));
+    appearanceState.dockGlassLevel = v;
+    applyLevel(v);
+    if (commit) saveAppearanceState();
+  };
+  var lv = appearanceState.dockGlassLevel;
+  if (typeof lv !== 'number') lv = appearanceState.dockGlass === 'ultra' ? 8 : 30;
+  applyLevel(lv);
+  appearanceState.dockGlassLevel = lv;
+
+  /* ---------- Privasi: pilih siapa yang boleh melihat ---------- */
+  var KEY = 'gichat_privacy_v1', KEYS = ['lastSeen', 'profilePic', 'about', 'links', 'groups', 'status'];
+  var WHO = ['Everyone', 'My contacts', 'Nobody'];
+  var CFG = {
+    lastSeen: { title: 'Last seen & online', secs: [
+      { id: 'seen', label: 'Siapa yang bisa melihat terakhir dilihat saya', opts: WHO },
+      { id: 'online', label: 'Siapa yang bisa melihat saya online', opts: ['Everyone', 'Same as last seen'] } ],
+      note: 'Berlaku langsung ke kontak Anda. My contacts = hanya orang yang ada di daftar obrolan Anda. Sama seperti WhatsApp, jika Anda menyembunyikan terakhir dilihat, Anda juga tidak bisa melihat milik orang lain.' },
+    profilePic: { title: 'Profile picture', secs: [{ id: 'v', label: 'Siapa yang bisa melihat foto profil saya', opts: WHO }], note: 'Pilih Nobody untuk menyembunyikan foto profil dari semua orang.' },
+    about: { title: 'About', secs: [{ id: 'v', label: 'Siapa yang bisa melihat info Tentang saya', opts: WHO }] },
+    links: { title: 'Links', secs: [{ id: 'v', label: 'Siapa yang bisa melihat tautan profil saya', opts: WHO }] },
+    groups: { title: 'Groups', secs: [{ id: 'v', label: 'Siapa yang bisa menambahkan saya ke grup', opts: ['Everyone', 'My contacts'] }] },
+    status: { title: 'Status', secs: [{ id: 'v', label: 'Siapa yang bisa melihat status saya', opts: ['My contacts', 'Everyone', 'Nobody'] }] }
+  };
+  function saveP() { try { var o = {}; KEYS.forEach(function (k) { o[k] = privacyState[k]; }); localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  try { var sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv) KEYS.forEach(function (k) { if (typeof sv[k] === 'string') privacyState[k] = sv[k]; }); } catch (e) {}
+  function getVal(key, sid) {
+    if (key !== 'lastSeen') return privacyState[key];
+    var p = String(privacyState.lastSeen || '').split(',');
+    return sid === 'seen' ? (p[0] || 'Everyone').trim() : (p[1] || 'Everyone').trim();
+  }
+  function setVal(key, sid, val) {
+    if (key !== 'lastSeen') { privacyState[key] = val; return; }
+    var p = String(privacyState.lastSeen || '').split(',');
+    var seen = (p[0] || 'Everyone').trim(), onl = (p[1] || 'Everyone').trim();
+    if (sid === 'seen') seen = val; else onl = val;
+    privacyState.lastSeen = seen + ', ' + onl;
+  }
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function paint(sheet, key) {
+    var cfg = CFG[key];
+    sheet.querySelector('.body').innerHTML = cfg.secs.map(function (sc) {
+      var cur = getVal(key, sc.id);
+      return '<div class="sec">' + esc(sc.label) + '</div><div class="grp">' + sc.opts.map(function (o) {
+        return '<button type="button" class="opt' + (o === cur ? ' on' : '') + '" data-sid="' + sc.id + '" data-val="' + esc(o) + '"><span>' + esc(o) + '</span><i></i></button>';
+      }).join('') + '</div>';
+    }).join('') + (cfg.note ? '<div class="note">' + esc(cfg.note) + '</div>' : '');
+  }
+  function closeSheet() {
+    var s = document.getElementById('gcPrivSheet'); if (!s || s.classList.contains('out')) return;
+    s.classList.add('out'); setTimeout(function () { s.remove(); }, 250);
+  }
+  window.openPrivacyAudiencePicker = function (key, label) {
+    var cfg = CFG[key]; if (!cfg) return;
+    var old = document.getElementById('gcPrivSheet'); if (old) old.remove();
+    var el = document.createElement('div'); el.id = 'gcPrivSheet';
+    el.innerHTML = '<div class="box"><div class="grab"></div><div class="ttl">' + esc(cfg.title) + '</div><div class="body no-scrollbar"></div><button type="button" class="tactile done">Selesai</button></div>';
+    el.addEventListener('click', function (e) {
+      if (e.target === el || e.target.closest('.done')) return closeSheet();
+      var b = e.target.closest('.opt'); if (!b) return;
+      setVal(key, b.dataset.sid, b.dataset.val);
+      saveP(); updatePrivacySummaryUI(); paint(el, key);
+      if (key === 'lastSeen') { try { document.dispatchEvent(new Event('visibilitychange')); } catch (x) {} }
+    });
+    (document.getElementById('appShell') || document.body).appendChild(el);
+    paint(el, key);
+  };
+  /* ringkasan di daftar setting lebih jelas */
+  var origSum = window.updatePrivacySummaryUI;
+  window.updatePrivacySummaryUI = function () {
+    var r = origSum.apply(this, arguments);
+    var el = document.getElementById('privVal-lastSeen');
+    if (el) { var a = getVal('lastSeen', 'seen'), b = getVal('lastSeen', 'online'); el.textContent = (b === 'Same as last seen' || b === a) ? a : a + ' · Online: ' + b; }
+    return r;
+  };
+  window.updatePrivacySummaryUI();
+})();
 </script>
 </body>
 </html>
