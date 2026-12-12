@@ -3895,13 +3895,13 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
         <div class="settings-scroll no-scrollbar">
           <!-- Profile Hero (avatar besar, note di atas seperti thought bubble) -->
           <div class="gp-card">
-            <button type="button" class="gp-bubble tactile" onclick="openNoteModal()" aria-label="Ubah note"><span id="profileNoteText">Ada di GiChat</span></button>
+            <button type="button" class="gp-bubble tactile" onclick="openNoteModal()" aria-label="Ubah note"><span id="profileNoteText"></span></button>
             <button type="button" class="gp-avbtn tactile" onclick="openEditProfileModal()" aria-label="Edit profil"><span id="profileCardAvatar" class="avatar-circle gp-av">?</span></button>
             <div class="gp-namerow">
               <span id="profileDisplayName" class="gp-name">Pengguna</span>
               <button type="button" class="gp-plus tactile" onclick="openCreateStoryModal()" aria-label="Tambah status"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button>
             </div>
-            <div id="profileBioText" class="gp-bio">Tersedia</div>
+            <div id="profileBioText" class="gp-bio"></div>
           </div>
 
           <!-- Group 1 -->
@@ -4279,7 +4279,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
         <button onclick="triggerStoryPhoto()" class="tactile sc-tool"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zM21 15l-5-5L5 21"/></svg>Foto</button>
         <button onclick="triggerStoryVideo()" class="tactile sc-tool"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5"/></svg>Video</button>
         <button id="storyRemovePhoto" onclick="clearStoryPhoto()" class="tactile sc-tool hidden">Teks saja</button>
-        <div id="storySwatches" class="sc-sw"><button onclick="setStoryBg('#2563EB')" class="tactile" style="background:#2563EB;" aria-label="Warna latar"></button><button onclick="setStoryBg('#10B981')" class="tactile" style="background:#10B981;" aria-label="Warna latar"></button><button onclick="setStoryBg('#F59E0B')" class="tactile" style="background:#F59E0B;" aria-label="Warna latar"></button><button onclick="setStoryBg('#EF4444')" class="tactile" style="background:#EF4444;" aria-label="Warna latar"></button><button onclick="setStoryBg('#8B5CF6')" class="tactile" style="background:#8B5CF6;" aria-label="Warna latar"></button><button onclick="setStoryBg('#111827')" class="tactile" style="background:#111827;" aria-label="Warna latar"></button></div>
+        <div id="storySwatches" class="sc-sw"><button type="button" onclick="cycleStoryBg()" class="tactile sc-tool" aria-label="Ganti warna latar"><i class="sc-dot"></i>Warna</button></div>
       </div>
     </div>
 
@@ -4824,9 +4824,9 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
         </div>
 
         <div>
-          <div class="ep-title">Note</div>
+          <div class="ep-title">Catatan</div>
           <div class="ep-card">
-            <div class="ep-row"><label for="editNoteInput">Pikiran singkat, tampil 24 jam</label><input id="editNoteInput" type="text" maxlength="60" value="Ada di GiChat" placeholder="Tulis note singkat" style="color:var(--accent-blue); font-weight:600;" /></div>
+            <div class="ep-row"><label for="editNoteInput">Tulis apa aja</label><input id="editNoteInput" type="text" maxlength="60" value="" placeholder="…" style="color:var(--accent-blue); font-weight:600;" /></div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
             <button onclick="setQuickNote('☕ Lagi ngopi di Batam')" class="tactile ep-chip">☕ Lagi ngopi</button>
@@ -9481,8 +9481,8 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
 
     function saveProfileAndNote() {
       const newName = document.getElementById('editNameInput').value.trim() || (document.getElementById('profileDisplayName')?.textContent || '').trim() || 'Pengguna';
-      const newBio = document.getElementById('editBioInput').value.trim();
-      const newNote = document.getElementById('editNoteInput').value.trim() || 'Ada di GiChat';
+      const newNote = document.getElementById('editNoteInput').value.trim();
+      const newBio = newNote; /* bio & catatan jadi satu */
       const newPhone = document.getElementById('editPhoneInput').value.trim();
       if (newPhone.replace(/\D/g, '').length < 8) { showToast('Nomor telepon tidak valid'); return; }
       const rawUser = document.getElementById('editUsernameInput').value.trim().replace(/\s+/g, '').replace(/^@+/, '');
@@ -14035,6 +14035,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.add
     }
     gsSheet('Hapus pesan?', [
       { label: 'Hapus untuk semua orang', icon: 'trash', danger: true, onClick: () => {
+          if (c.fbId) { if (window.gcRevokeMsg) window.gcRevokeMsg(c, m); else toast('Belum terhubung, coba lagi'); return; }
           m.deleted = true; m.text = 'Pesan ini telah dihapus';
           delete m.kind; delete m.url; m.viewOnce = false; m.react = null; m.starred = false; m.replyTo = null; m.edited = false;
           if (typeof gsPersistStars === 'function') gsPersistStars();
@@ -14816,7 +14817,7 @@ if(e&&e.textContent==='Memuat...'){e.style.color='#EF4444';e.innerHTML='Tidak bi
 <script type="module" id="fbModule">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, collection, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, collection, query, where, orderBy, limit, onSnapshot, serverTimestamp, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref as sref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
 const app = initializeApp({
@@ -14949,7 +14950,7 @@ function applyIdentity() {
 function applyMyProfile(d) {
   try {
     const t = (id, v) => { const el = $(id); if (el && v != null && v !== '') el.textContent = v; };
-    t('profileDisplayName', d.pfName || d.displayName); t('profileNoteText', d.pfNote);
+    t('profileDisplayName', d.pfName || d.displayName); if (typeof d.pfNote === 'string') { const ne = $('profileNoteText'); if (ne) ne.textContent = d.pfNote; }
     if (typeof d.pfBio === 'string') { const be = $('profileBioText'); if (be) be.textContent = d.pfBio; }
     /* kalau form edit sedang terbuka dan kolomnya belum diubah user, ikut nilai terbaru dari server */
     const mdl = $('profileEditModal');
@@ -15177,7 +15178,7 @@ function watchPeer(c, uid) {
         } else hide();
       }
     } catch (e) {}
-    if (d.pfBio) {
+    if (typeof d.pfBio === 'string') {
       const ex = contactExtraInfo[c.id] || (contactExtraInfo[c.id] = { phone: '+62 812-0000-000' + c.id, bio: '', bioDate: '' });
       ex.bio = d.pfBio;
       const t = d.pfUpdated && d.pfUpdated.toDate ? d.pfUpdated.toDate() : new Date();
@@ -15289,6 +15290,21 @@ async function fbSend(c, m) {
   } finally { tmp.done = true; refresh(c); }
 }
 
+/* tarik pesan: tandai di server supaya hilang di semua perangkat, isi aslinya ikut dihapus */
+window.gcRevokeMsg = async function (c, m) {
+  if (!me || !m.id || String(m.id).startsWith('tmp')) { showToast('Tunggu pesan terkirim dulu'); return; }
+  try {
+    const ref = doc(db, 'chats', c.fbId, 'messages', m.id), snap = await getDoc(ref);
+    if (!snap.exists()) return;
+    const upd = { deleted: true, text: 'Pesan ini telah dihapus' };
+    Object.keys(snap.data()).forEach(k => { if (!['from', 'createdAt', 'cid', 'deleted', 'text'].includes(k)) upd[k] = deleteField(); });
+    const last = c.fbMsgs.length && c.fbMsgs[c.fbMsgs.length - 1].id === m.id;
+    await updateDoc(ref, upd);
+    if (last) updateDoc(doc(db, 'chats', c.fbId), { lastMessage: upd.text }).catch(() => {});
+    showToast('Pesan dihapus untuk semua orang');
+  } catch (e) { console.warn('revoke', e); showToast('Gagal menarik pesan: ' + (e.code || e.message)); }
+};
+
 /* gabungkan pesan dari server + yang sedang dikirim, lalu perbarui tampilan */
 function refresh(c, incoming) {
   const seenCid = new Set(c.fbMsgs.map(x => x.cid).filter(Boolean));
@@ -15325,8 +15341,8 @@ function watchMessages(c) {
       for (const k in m) { if (MAP_SKIP.has(k)) continue; if (k === 'kind' && m[k] === 'text') continue; r[k] = m[k]; }
       if (m.replyTo) r.replyTo = { who: m.replyTo.by === me.uid ? 'Anda' : (names.get(m.replyTo.by) || c.name), text: m.replyTo.text || '', ts: m.replyTo.ts || 0 };
       /* properti lokal (reaksi, bintang, hapus, dibuka) jangan hilang saat data dimuat ulang */
-      if (o) { if (o.react) r.react = o.react; if (o.starred) r.starred = o.starred; if (o.opened) r.opened = o.opened; if (o.deleted) { r.deleted = true; r.text = o.text; } }
-      if (m.deleted) r.text = '🚫 Pesan dihapus';
+      if (o) { if (o.react) r.react = o.react; if (o.starred) r.starred = o.starred; if (o.opened) r.opened = o.opened; }
+      if (m.deleted) { r.deleted = true; r.text = 'Pesan ini telah dihapus'; ['kind', 'url', 'stk', 'react', 'replyTo', 'edited', 'viewOnce', 'starred', 'sharedPost'].forEach(k => delete r[k]); }
       return r;
     });
     refresh(c, incoming);
@@ -17103,5 +17119,82 @@ html:not(.gc-edge) #tab-home::before{content:"";position:absolute;left:0;right:0
 html:not(.gc-edge) #tab-home>*{position:relative;}
 html:not(.gc-edge) #tab-home .home-header{padding-top:14px;}
 </style>
+<style id="gcDockBlur">
+/* FAB beranda harus tetap melayang: aturan html:not(.gc-edge) #tab-home>* membuatnya relative
+   sehingga memakan tempat ~114px dan feed terpotong di atas dock */
+html #tab-home>#gsFab{position:absolute}
+/* blur bawah ala footer ruang obrolan: konten lewat di belakang dock */
+#tab-home::after,#tab-calls::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(112px + env(safe-area-inset-bottom,0px));z-index:15;pointer-events:none;
+  background:linear-gradient(to top,color-mix(in srgb,var(--bg-app) 62%,transparent) 0%,color-mix(in srgb,var(--bg-app) 45%,transparent) 50%,transparent 100%);
+  -webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);
+  -webkit-mask-image:linear-gradient(to top,#000 0%,#000 65%,transparent 100%);mask-image:linear-gradient(to top,#000 0%,#000 65%,transparent 100%)}
+@media (prefers-reduced-transparency:reduce){#tab-home::after,#tab-calls::after{-webkit-backdrop-filter:none;backdrop-filter:none}}
+</style>
+<style id="gcAuroraSettings">
+/* header Panggilan & Direct menyatu dengan strip status bar */
+#appShell #tab-calls,#appShell #tab-direct{background:var(--bg-app)!important}
+#appShell #tab-direct #directHeader{background:transparent!important;border-bottom:none!important}
+#tab-calls .calls-edit-btn,#tab-calls .call-phone-pill{background:var(--bg-white)}
+
+/* Pengaturan: aurora + kartu kaca seperti feed */
+#appShell #tab-settings{--fg-glass:linear-gradient(135deg,rgba(255,255,255,.86),rgba(255,255,255,.58) 50%,rgba(255,255,255,.80));--fg-edge:rgba(255,255,255,.9);--fg-shadow:0 0 0 .5px rgba(15,23,42,.06),0 8px 20px -14px rgba(30,64,175,.35),inset 0 1.5px 2px rgba(255,255,255,.95);
+  background:radial-gradient(360px 320px at 0% 0%,rgba(37,99,235,.34),transparent 70%),radial-gradient(320px 340px at 100% 28%,rgba(56,189,248,.26),transparent 70%),radial-gradient(420px 360px at 10% 100%,rgba(30,58,138,.16),transparent 70%),var(--bg-app)!important}
+#appShell.dark-theme #tab-settings{--fg-glass:linear-gradient(135deg,rgba(255,255,255,.12),rgba(15,23,42,.45) 50%,rgba(255,255,255,.08));--fg-edge:rgba(255,255,255,.16);--fg-shadow:0 10px 22px -14px rgba(0,0,0,.8),inset 0 1.5px 2px rgba(255,255,255,.16)}
+html:not(.gc-edge) #tab-settings{padding-top:0}
+html:not(.gc-edge) #tab-settings::before{content:"";position:absolute;left:0;right:0;top:0;height:110px;pointer-events:none;background:linear-gradient(to bottom,var(--bg-app),transparent)}
+html:not(.gc-edge) #tab-settings>*{position:relative}
+html:not(.gc-edge) #tab-settings .settings-header{padding-top:14px}
+#tab-settings .gp-card,#tab-settings .settings-group{border:1.5px solid var(--fg-edge);border-radius:24px;background:var(--fg-glass);box-shadow:var(--fg-shadow);flex-shrink:0}
+/* kartu profil: foto di samping, rincian di kanan */
+#tab-settings .gp-card{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"av name" "av bio" "av note";grid-template-rows:auto auto auto;column-gap:16px;align-items:center;justify-items:start;padding:16px}
+#tab-settings .gp-avbtn{grid-area:av}
+#tab-settings .gp-av{width:92px!important;height:92px!important;font-size:32px!important}
+#tab-settings .gp-namerow{grid-area:name;margin:0;align-self:end}
+#tab-settings .gp-name{font-size:22px;line-height:28px}
+#tab-settings .gp-bio{grid-area:bio;display:block;max-width:100%;font-size:14px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tab-settings .gp-bubble{grid-area:note;align-self:start;max-width:100%;margin:8px 0 0;padding:6px 12px;font-size:13px;line-height:18px;background:var(--fg-glass);border:1px solid var(--fg-edge);box-shadow:var(--fg-shadow)}
+#tab-settings .gp-bubble::before,#tab-settings .gp-bubble::after{display:none}
+#tab-settings .settings-item-left>svg{box-sizing:content-box;width:18px;height:18px;padding:7px;border-radius:11px;background:var(--accent-blue-soft);color:var(--accent-blue);stroke:currentColor}
+#tab-settings .settings-item{padding:10px 14px}
+#tab-settings::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(112px + env(safe-area-inset-bottom,0px));z-index:15;pointer-events:none;background:linear-gradient(to top,color-mix(in srgb,var(--bg-app) 62%,transparent),transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(to top,#000 65%,transparent);mask-image:linear-gradient(to top,#000 65%,transparent)}
+</style>
+<style id="gcStoryStudio">
+#createStoryModal>div:first-child{position:absolute;top:0;left:0;right:0;z-index:5;background:linear-gradient(rgba(0,0,0,.28),transparent)!important}
+#createStoryModal>div:first-child button{height:40px;border-radius:999px!important;border:1px solid rgba(255,255,255,.28)!important;background:rgba(255,255,255,.16)!important;-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%)}
+#createStoryModal>div:first-child .sv-x{margin:0;width:40px;display:flex;align-items:center;justify-content:center;color:#fff}
+#createStoryModal>div:first-child button:last-child{padding:0 18px!important;background:#fff!important;color:#0F172A!important;font-size:14px!important}
+#createStoryModal .sc-canvas{position:relative;overflow:hidden;min-height:0;transition:background-color .35s ease}
+#createStoryModal .sc-canvas:not(.photo):not(.video)::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(380px 360px at 0% 12%,rgba(255,255,255,.34),transparent 70%),radial-gradient(360px 380px at 100% 45%,rgba(56,189,248,.36),transparent 70%),radial-gradient(460px 380px at 15% 100%,rgba(15,23,42,.42),transparent 70%)}
+#createStoryModal .sc-canvas textarea{position:relative;z-index:1;letter-spacing:-.4px}
+#createStoryModal .sc-canvas.photo{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+#createStoryModal .sc-bar{position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:6px;border-radius:30px;background:rgba(15,23,42,.34);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);box-shadow:0 14px 34px -14px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.22)}
+#createStoryModal .sc-tool{width:100%;height:56px;padding:0;flex-direction:column;justify-content:center;gap:5px;font-size:11px;background:transparent;border-radius:24px}
+#createStoryModal .sc-tool:active{background:rgba(255,255,255,.18)}
+#createStoryModal .sc-tool svg{width:21px;height:21px}
+#createStoryModal .sc-sw{margin:0}
+#createStoryModal .sc-sw button{border:none}
+#createStoryModal .sc-dot{width:21px;height:21px;border-radius:50%;border:2px solid #fff;background:var(--sc-next,#10B981)}
+#createStoryModal .sm-chip{top:calc(72px + env(safe-area-inset-top,0px))}
+#createStoryModal .sm-panel{border-radius:30px 30px 0 0;background:rgba(15,23,42,.78);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);color:#fff}
+</style>
+<script id="gcStoryColor">
+var GC_STORY_COLORS=['#2563EB','#10B981','#7C3AED','#DB2777','#EA580C','#0F172A'];
+function gcStoryDot(){var i=GC_STORY_COLORS.indexOf(selectedStoryGradient);document.getElementById('createStoryModal').style.setProperty('--sc-next',GC_STORY_COLORS[(i+1)%GC_STORY_COLORS.length]);}
+function cycleStoryBg(){var i=GC_STORY_COLORS.indexOf(selectedStoryGradient);setStoryBg(GC_STORY_COLORS[(i+1)%GC_STORY_COLORS.length]);gcStoryDot();}
+gcStoryDot();
+</script>
+<style id="gcOneNote">
+#tab-settings .gp-bio,#profileEditModal .ep-row:has(#editBioInput),#profileEditModal .ep-chip{display:none!important}
+#profileNoteText:empty::after{content:"…"}
+#tab-settings .gp-name{line-height:30px}
+#tab-settings .gp-card{grid-template-areas:"av name" "av note";grid-template-rows:auto auto}
+#epPanelInfo>div:nth-child(1){order:-2}
+#epPanelInfo>div:nth-child(4){order:-1}
+</style>
+<script id="gcOneNoteJs">
+/* teks bawaan lama dianggap kosong */
+(function(){var n=document.getElementById('profileNoteText');function c(){if(n.textContent==='Ada di GiChat')n.textContent='';}
+new MutationObserver(c).observe(n,{childList:true,characterData:true,subtree:true});c();})();
+</script>
 </body>
 </html>
