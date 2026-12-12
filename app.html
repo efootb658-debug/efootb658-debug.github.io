@@ -7750,11 +7750,13 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
           ? `<svg width="26" height="26" fill="${chat.avatarColor}" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>`
           : escapeHtml(chat.avatarText);
 
-        const avatarEl = chat.hasRing
+        const _avBase = chat.hasRing
           ? `<div style="padding:2px; border-radius:999px; border:2px solid #2563EB; flex-shrink:0;">
                <div class="avatar-circle" style="width:46px; height:46px; background:${chat.avatarBg}; color:${chat.avatarColor}; font-size:16px;">${avatarInner}</div>
              </div>`
           : `<div class="avatar-circle" style="width:50px; height:50px; background:${chat.avatarBg}; color:${chat.avatarColor}; font-size:16px;">${avatarInner}</div>`;
+        const _on = (!chat.isBlocked && !chat.isGroup && window.gcPresenceLabel && gcPresenceLabel(chat).t === 'online');
+        const avatarEl = _on ? `<div style="position:relative; flex-shrink:0; display:flex;">${_avBase}<span aria-label="online" style="position:absolute; right:1px; bottom:1px; width:13px; height:13px; border-radius:50%; background:#22C55E; border:2.5px solid var(--bg-card,#fff); box-sizing:border-box;"></span></div>` : _avBase;
 
         const isSwipeOpen = (openedSwipeChatId === chat.id);
 
@@ -12691,7 +12693,7 @@ try{renderHomeFeedAndStories();}catch(e){}
 try{restoreSavedVideos();}catch(e){}
 var last={};function sv(k,o){var t=JSON.stringify(o);if(last[k]===t)return;try{LS.setItem(k,t);last[k]=t;}catch(e){if(k===FK){try{LS.setItem(k,JSON.stringify(feedPosts.map(function(p){return Object.assign({},p,{photos:[]});})));}catch(e2){}}}}
 var storyT=0;
-setInterval(function(){if(window.__wiped)return;if(!g('gichat_session_v1'))return;sv(PRK,snapProfile());sv(FK,feedPosts);if(myStory){if(!storyT)storyT=Date.now();sv(SK,{t:storyT,s:myStory});}else{storyT=0;try{LS.removeItem(SK);}catch(e){}}},1500);
+setInterval(function(){if(window.__wiped)return;if(!g('gichat_session_v1'))return;sv(PRK,snapProfile());sv(FK,feedPosts.filter(function(p){return p&&p.mine;}));if(myStory){if(!storyT)storyT=Date.now();sv(SK,{t:storyT,s:myStory});}else{storyT=0;try{LS.removeItem(SK);}catch(e){}}},1500);
 /* tanda uji coba */
 var vb=document.getElementById('hfHdrS');
 })();
@@ -13232,6 +13234,8 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.add
   function ini(n) { return n.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); }
   function simulate() {
     var st = myStory; if (!st) return; st.viewers = [];
+    /* Simulasi penonton palsu DIMATIKAN: status disimpan lokal dan belum dikirim ke kontak, jadi belum ada penonton nyata. */
+    return;
     var pool = chatsData.filter(function (c) { return !c.isGroup && !c.isBlocked; }).sort(function () { return Math.random() - .5; }).slice(0, 2 + Math.floor(Math.random() * 4));
     pool.forEach(function (c, k) {
       setTimeout(function () {
@@ -13243,6 +13247,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.add
   }
   var oP = window.publishNewStory;
   window.publishNewStory = function () { var had = myStory, r = oP.apply(this, arguments); if (myStory && myStory !== had) { simulate(); drawOwn(); } return r; };
+  window.gsRefreshViews = function () { drawOwn(); if (sh.classList.contains('on')) renderViews(); };
 
   /* tombol buat status ala WhatsApp: pensil (teks) + kamera (foto/video) */
   var tab = $('tab-home'), fab = document.createElement('div'); fab.id = 'gsFab';
@@ -14728,6 +14733,7 @@ window.gcSaveProfile = async function (p) {
     const data = { pfName: p.name, pfBio: p.bio, pfNote: p.note, pfShow: show, pfUpdated: serverTimestamp() };
     data.pfPhoto = p.photo ? (String(p.photo).startsWith('data:') ? await resizeImg(p.photo, 320) : p.photo) : '';
     await setDoc(doc(db, 'users', me.uid), data, { merge: true });
+    try { showToast(data.pfPhoto ? 'Foto profil tersinkron ke kontak' : 'Profil tersinkron'); } catch (x) {}
   } catch (e) {
     console.warn('profile sync', e);
     try { showToast('Profil tersimpan di perangkat ini, gagal sinkron: ' + (e.code || e.message)); } catch (x) {}
@@ -14901,7 +14907,12 @@ window.gcPresenceLabel = function (c) {
   const w = diff <= 0 ? 'hari ini pukul ' + hm : diff === 1 ? 'kemarin pukul ' + hm : d.getDate() + ' ' + PS_BLN[d.getMonth()] + ' ' + d.getFullYear() + ' pukul ' + hm;
   return { t: 'terakhir dilihat ' + w, c: 'var(--text-secondary)' };
 };
+let psListSig = '';
 window.gcApplyPresence = function () {
+  try {
+    const sig = chatsData.map(x => x.isGroup ? '' : (gcPresenceLabel(x).t === 'online' ? '1' : '0')).join('');
+    if (sig !== psListSig) { psListSig = sig; renderChatList(); }
+  } catch (e) {}
   const c = currentRoomChat; if (!c || c.isGroup || c.isBlocked) return;
   const l = gcPresenceLabel(c), el = $('roomStatus');
   if (el) { el.textContent = l.t; el.style.color = l.c; }
@@ -15469,6 +15480,12 @@ html.gc-ios-sa #gcTopTint{display:none !important}
    Saat ruang obrolan terbuka strip ini TETAP ditampilkan (tidak disembunyikan), warnanya = --gc-top / warna header,
    jadi status bar ikut berwarna sama dengan bagian atas header (yang juga solid dengan warna itu). */
 html:has(#chatRoomModal:not(.hidden)) #gcTopTint{opacity:1 !important;visibility:visible !important;z-index:60;height:max(env(safe-area-inset-top,0px),6px)}
+/* Mode layar penuh (app yang dikemas / halaman digambar sampai tepi atas, env(safe-area-inset-top) > 0):
+   status bar transparan di atas wallpaper, jadi tambalan khusus Safari dimatikan. Header memakai tint blur
+   yang sama persis dengan footer. Kelas html.gc-edge dipasang otomatis oleh skrip gcEdgeMode. */
+html.gc-edge #gcTopTint{display:none !important}
+html.gc-edge #chatRoomHeader::before{
+  background:linear-gradient(to bottom,var(--gc-hdr) 0%,var(--gc-hdr) 55%,transparent 100%)}
 </style>
 <script id="gcRoomUiJs">
 (function () {
@@ -15584,6 +15601,21 @@ html:has(#chatRoomModal:not(.hidden)) #gcTopTint{opacity:1 !important;visibility
   }
   setInterval(function () { if (room && !room.classList.contains('hidden')) backCount(); }, 1500);
   setTimeout(tone, 300);
+})();
+</script>
+<script id="gcEdgeMode">
+(function () {
+  var root = document.documentElement, probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;padding-top:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';
+  (document.body || root).appendChild(probe);
+  function check() {
+    var t = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+    root.classList.toggle('gc-edge', t > 0);
+  }
+  check();
+  addEventListener('resize', check); addEventListener('orientationchange', function () { setTimeout(check, 250); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(check, 150); });
+  setTimeout(check, 500);
 })();
 </script>
 <script id="gcViewportFix">
@@ -15794,6 +15826,340 @@ try {
     fr.readAsDataURL(f); try { ev.target.value = ''; } catch (e) {}
   };
 })();
+</script>
+<script type="module" id="gcSocial">
+/* ===== STATUS & FEED REALTIME (Firestore) =====
+   stories/{uid}                 : 1 status aktif per pengguna (24 jam). views.{uid} = { t, l, n } -> siapa lihat + suka
+   posts/{id}                    : postingan feed. likedBy = [uid], audience = [uid kontak + uid sendiri]
+   posts/{id}/comments/{id}      : komentar
+   Hanya kontak (obrolan langsung) yang ada di "audience" yang bisa membaca. Butuh Firestore Rules (lihat firestore-rules-tambahan.txt). */
+import { getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, orderBy, where, onSnapshot, serverTimestamp, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = getApp(), auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const toast = m => { try { showToast(m); } catch (e) {} };
+let uid = null, unsubs = [], cUnsubs = new Map();
+let remoteStories = [], postDocs = [], storiesReady = false, postsReady = false;
+let ownDoc = false, ownCreated = 0, ownAud = [], lastViews = null, warned = false, pendingRebuild = false;
+let nid = 9e12, lastSig = '', stable = 0, lastNames = '';
+
+const KS = 'gichat_seenst_v2', KH = 'gichat_hidposts_v1';
+const loadSet = k => { try { return new Set(JSON.parse(localStorage.getItem(k) || '[]')); } catch (e) { return new Set(); } };
+const saveSet = (k, s) => { try { localStorage.setItem(k, JSON.stringify([...s].slice(-300))); } catch (e) {} };
+const seenSet = loadSet(KS), hidden = loadSet(KH);
+
+/* ---------- util ---------- */
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const myName = () => (($('profileDisplayName') || {}).textContent || '').trim() || 'Gi';
+const ini = n => String(n).trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '?';
+const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const ms = t => (t && t.toMillis) ? t.toMillis() : (typeof t === 'number' ? t : Date.now());
+const chatOf = u => chatsData.find(c => !c.isGroup && c.members && u !== uid && c.members.indexOf(u) > -1);
+const nameOfUid = u => { const c = chatOf(u); return c ? c.name : 'Seseorang'; };
+function contactUids() {
+  const s = new Set();
+  chatsData.forEach(c => { if (c.isGroup || c.isBlocked || !c.fbId || !c.members) return; c.members.forEach(m => { if (m !== uid) s.add(m); }); });
+  return [...s];
+}
+function rel(t) {
+  const d = Date.now() - t; if (d < 6e4) return 'Baru saja';
+  if (d < 36e5) return Math.floor(d / 6e4) + ' mnt';
+  if (d < 864e5) return Math.floor(d / 36e5) + ' jam';
+  const x = new Date(t); return x.getDate() + ' ' + MON[x.getMonth()];
+}
+function remain(exp) {
+  const m = Math.max(1, Math.round((exp - Date.now()) / 6e4));
+  return m >= 60 ? Math.ceil(m / 60) + ' jam tersisa' : m + ' mnt tersisa';
+}
+const expOf = s => s.expiresAt || (ms(s.createdAt) + 864e5);
+function shrink(src, max, q) {
+  return new Promise(res => {
+    const i = new Image();
+    i.onload = () => {
+      try {
+        const k = Math.min(1, max / Math.max(i.width, i.height)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(i.width * k)); c.height = Math.max(1, Math.round(i.height * k));
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', q));
+      } catch (e) { res(null); }
+    };
+    i.onerror = () => res(null); i.src = src;
+  });
+}
+function fail(what, e) {
+  console.warn('[GiChat/' + what + ']', e);
+  if (e && e.code === 'permission-denied' && !warned) { warned = true; toast('Rules Firestore untuk status/feed belum dipasang (lihat firestore-rules-tambahan.txt)'); }
+}
+const viewerOpen = () => { const m = $('storyViewerModal'); return !!m && !m.classList.contains('hidden'); };
+
+/* ================= STATUS ================= */
+function rebuildStories() {
+  if (viewerOpen()) { pendingRebuild = true; return; }
+  pendingRebuild = false;
+  const now = Date.now(), prev = new Set();
+  storiesData.forEach(s => s.items.forEach(i => prev.add(i.key)));
+  const list = remoteStories.filter(s => s.owner && s.owner !== uid && expOf(s) > now).sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
+  storiesData.length = 0;
+  list.forEach(s => {
+    const ch = chatOf(s.owner), name = ch ? ch.name : (s.name || 'Kontak'), v = s.views && s.views[uid];
+    const key = s.id + ':' + ms(s.createdAt);
+    const it = { fid: s.id, key, text: s.text || '', gradient: s.gradient || '#2563EB', photo: s.photo || null, video: null, time: remain(expOf(s)), seen: seenSet.has(key), liked: !!(v && v.l) };
+    it._v = it.seen; it._l = it.liked;
+    const st = { id: s.owner, fbUid: s.owner, name, initials: ini(name), avatarBg: 'hsl(' + hue(name) + ',55%,45%)', time: it.time, text: it.text, gradient: it.gradient, photo: it.photo, video: null, items: [it] };
+    if (s.music) st.music = s.music;
+    storiesData.push(st);
+    if (storiesReady && !prev.has(key)) toast(name + ' menambahkan status');
+  });
+  try { renderHomeFeedAndStories(); } catch (e) {}
+}
+
+async function pushStory(st) {
+  const ref = doc(db, 'stories', uid);
+  try {
+    let photo = '';
+    if (st.photo) photo = await shrink(st.photo, 1000, .72) || '';
+    if (st.video) toast('Video status hanya tersimpan di perangkat ini (belum bisa dikirim ke kontak)');
+    if (!st.text && !photo) { st._fb = false; deleteDoc(ref).catch(() => {}); return; }
+    st._fb = true; st.viewers = [];
+    const aud = contactUids(); ownAud = aud.slice();
+    await setDoc(ref, { owner: uid, name: myName(), text: st.text || '', gradient: st.gradient || '', photo, music: st.music || null, audience: aud, views: {}, createdAt: serverTimestamp(), expiresAt: Date.now() + 864e5 });
+    lastViews = {};
+  } catch (e) { st._fb = false; fail('story', e); toast('Status gagal dikirim ke kontak: ' + (e.code || e.message)); }
+}
+
+function onOwnStory(snap) {
+  if (!snap.exists()) {
+    ownDoc = false;
+    if (myStory && myStory._fb === true) { myStory = null; lastViews = null; try { renderHomeFeedAndStories(); } catch (e) {} }
+    return;
+  }
+  const d = snap.data({ serverTimestamps: 'estimate' });
+  if (expOf(d) <= Date.now()) {
+    ownDoc = false; deleteDoc(snap.ref).catch(() => {});
+    if (myStory && myStory._fb === true) { myStory = null; try { renderHomeFeedAndStories(); } catch (e) {} }
+    return;
+  }
+  ownDoc = true; ownAud = d.audience || [];
+  const cr = ms(d.createdAt), fresh = cr > ownCreated; ownCreated = cr;
+  if (!myStory && fresh) {
+    const n = myName();
+    myStory = { id: 999, name: n + ' (Anda)', initials: n.slice(0, 2).toUpperCase(), avatarBg: '#2563EB', time: 'Baru saja', text: d.text || '', gradient: d.gradient || '#2563EB', photo: d.photo || null, video: null, _fb: true };
+    if (d.music) myStory.music = d.music;
+  }
+  if (!myStory || myStory._fb !== true) return;
+  const vs = d.views || {}, out = [];
+  Object.keys(vs).forEach(u => {
+    const v = vs[u] || {}, ch = chatOf(u), n = ch ? ch.name : (v.n || 'Kontak'), h = hue(n);
+    out.push({ n, i: ini(n), bg: ch && ch.avatarBg ? ch.avatarBg : 'hsl(' + h + ',70%,90%)', c: ch && ch.avatarColor ? ch.avatarColor : 'hsl(' + h + ',55%,38%)', t: v.t || 0, l: !!v.l, u });
+  });
+  out.sort((a, b) => a.t - b.t);
+  if (lastViews && !snap.metadata.hasPendingWrites) out.forEach(v => { if (v.l && !(lastViews[v.u] && lastViews[v.u].l)) toast(v.n + ' menyukai status Anda'); });
+  lastViews = {}; out.forEach(v => { lastViews[v.u] = v; });
+  myStory.viewers = out;
+  try { renderHomeFeedAndStories(); if (window.gsRefreshViews) gsRefreshViews(); } catch (e) {}
+}
+
+function writeView(st, it) {
+  if (!uid || !st.fbUid) return;
+  try { if (privacyState.readReceipts === false && !it.liked && !it._l) return; } catch (e) {}
+  updateDoc(doc(db, 'stories', st.fbUid), { ['views.' + uid]: { t: Date.now(), l: !!it.liked, n: myName() } }).catch(e => fail('view', e));
+}
+/* penampil status ada di closure lain: pantau tanda "seen"/"liked" tiap 0,6 dtk */
+setInterval(() => {
+  if (!uid) return;
+  let seenChanged = false;
+  storiesData.forEach(st => st.items.forEach(it => {
+    if (!it.fid) return;
+    if (it.seen && !it._v) { it._v = true; seenSet.add(it.key); seenChanged = true; writeView(st, it); }
+    if (!!it.liked !== !!it._l) { it._l = !!it.liked; if (!it._v) { it._v = true; seenSet.add(it.key); seenChanged = true; } writeView(st, it); }
+  }));
+  if (seenChanged) saveSet(KS, seenSet);
+  if (pendingRebuild && !viewerOpen()) rebuildStories();
+}, 600);
+
+const oRender = window.renderHomeFeedAndStories;
+window.renderHomeFeedAndStories = function () {
+  const r = oRender.apply(this, arguments);
+  if (uid && !myStory && ownDoc) { ownDoc = false; deleteDoc(doc(db, 'stories', uid)).catch(() => {}); }   /* status dihapus pengguna */
+  return r;
+};
+const oPubS = window.publishNewStory;
+window.publishNewStory = function () {
+  const had = myStory, r = oPubS.apply(this, arguments);
+  if (uid && myStory && myStory !== had) pushStory(myStory);
+  return r;
+};
+
+/* ================= FEED ================= */
+function safeRender() {
+  const a = document.activeElement; let id = null, s = 0, e = 0;
+  if (a && /^(commentInput|editPostInput)-/.test(a.id || '')) { id = a.id; s = a.selectionStart; e = a.selectionEnd; }
+  try { renderFeedPosts(); } catch (x) {}
+  if (id) { const n = $(id); if (n) { n.focus(); try { n.setSelectionRange(s, e); } catch (x) {} } }
+}
+
+function syncPosts() {
+  const keep = new Set();
+  postDocs.forEach(x => {
+    if (hidden.has(x.id)) return;
+    keep.add(x.id);
+    const mine = x.owner === uid, lb = x.likedBy || [], ts = ms(x.createdAt);
+    let p = feedPosts.find(q => q.fid === x.id);
+    if (!p) { p = { id: ++nid, fid: x.id, comments: [], shares: 0, videos: [] }; feedPosts.push(p); }
+    const ch = mine ? null : chatOf(x.owner), name = mine ? myName() : (ch ? ch.name : (x.name || 'Kontak'));
+    Object.assign(p, {
+      mine, author: name, avatarBg: mine ? '#2563EB' : 'hsl(' + hue(name) + ',55%,45%)', initials: ini(name), time: rel(ts),
+      content: x.content || '', bannerBg: x.bannerBg || null, photos: x.photos || [], audio: x.audio || null, loc: x.loc || null,
+      likes: lb.length, liked: lb.indexOf(uid) > -1, edited: !!x.edited, _ts: ts, _lb: lb, _aud: x.audience || []
+    });
+    watchComments(p);
+  });
+  for (let i = feedPosts.length - 1; i >= 0; i--) {
+    const p = feedPosts[i];
+    if (p.fid && !keep.has(p.fid) && !p._pending) {
+      feedPosts.splice(i, 1);
+      const u = cUnsubs.get(p.fid); if (u) { u(); cUnsubs.delete(p.fid); }
+    }
+  }
+  feedPosts.sort((a, b) => (b._ts || b.id) - (a._ts || a.id));
+  safeRender();
+}
+
+function onPosts(snap) {
+  if (postsReady) snap.docChanges().forEach(ch => {
+    if (ch.type !== 'modified') return;
+    const x = ch.doc.data(); if (x.owner !== uid) return;
+    const p = feedPosts.find(q => q.fid === ch.doc.id), old = new Set(p ? (p._lb || []) : (x.likedBy || []));
+    (x.likedBy || []).forEach(u => { if (u !== uid && !old.has(u)) toast(nameOfUid(u) + ' menyukai postingan Anda'); });
+  });
+  postDocs = snap.docs.map(d => Object.assign({ id: d.id }, d.data({ serverTimestamps: 'estimate' })));
+  postsReady = true; syncPosts();
+}
+
+function watchComments(p) {
+  const fid = p.fid;
+  if (cUnsubs.has(fid) || cUnsubs.size >= 40) return;
+  let first = true;
+  cUnsubs.set(fid, onSnapshot(query(collection(db, 'posts', fid, 'comments'), orderBy('createdAt', 'asc')), snap => {
+    const lp = feedPosts.find(q => q.fid === fid); if (!lp) return;
+    if (!first && lp.mine) snap.docChanges().forEach(ch => {
+      if (ch.type !== 'added' || ch.doc.metadata.hasPendingWrites) return;
+      const c = ch.doc.data(); if (c.uid !== uid) toast((chatOf(c.uid) ? chatOf(c.uid).name : (c.name || 'Seseorang')) + ' berkomentar: ' + String(c.text || '').slice(0, 60));
+    });
+    first = false;
+    lp.comments = snap.docs.map(d => {
+      const c = d.data({ serverTimestamps: 'estimate' }), ch = chatOf(c.uid);
+      return { user: c.uid === uid ? myName() : (ch ? ch.name : (c.name || 'Pengguna')), text: c.text || '', cid: d.id, uid: c.uid };
+    });
+    safeRender();
+  }, e => console.warn('[GiChat/comments]', e)));
+}
+
+async function uploadPost(p) {
+  const ref = doc(collection(db, 'posts'));
+  p.fid = ref.id; p._pending = true;
+  try {
+    const hasVid = p.videos && p.videos.length;
+    let photos = [];
+    for (const src of (p.photos || []).slice(0, 4)) { const s = await shrink(src, 900, .7); if (s) photos.push(s); }
+    const aud = (p.audio && p.audio.src && /^https:\/\//.test(p.audio.src)) ? { k: p.audio.k, name: p.audio.name, dur: p.audio.dur, src: p.audio.src, art: p.audio.art || null, artist: p.audio.artist || null } : null;
+    if (hasVid) toast('Video postingan hanya tersimpan di perangkat ini (belum bisa dikirim ke kontak)');
+    if (!p.content && !photos.length && !aud) { p.fid = null; p._pending = false; return; }
+    const size = () => photos.reduce((n, s) => n + s.length, 0);
+    if (size() > 850000) { photos = []; for (const src of (p.photos || []).slice(0, 4)) { const s = await shrink(src, 640, .6); if (s) photos.push(s); } }
+    const au = contactUids(); au.push(uid);
+    await setDoc(ref, { owner: uid, name: myName(), content: p.content || '', bannerBg: p.bannerBg || null, photos, audio: aud, loc: p.loc || null, likedBy: [], audience: au, edited: false, createdAt: serverTimestamp() });
+    p._aud = au;
+  } catch (e) {
+    p.fid = null; fail('post', e); toast('Postingan gagal dikirim ke kontak: ' + (e.code || e.message));
+  } finally { p._pending = false; safeRender(); }
+}
+
+const oPubP = window.publishFeedPost;
+window.publishFeedPost = function () {
+  const before = feedPosts[0], r = oPubP.apply(this, arguments), p = feedPosts[0];
+  if (uid && p && p !== before && p.mine && !p.fid) uploadPost(p);
+  return r;
+};
+const oLike = window.togglePostLike;
+window.togglePostLike = function (id) {
+  const p = feedPosts.find(x => x.id === id), r = oLike.apply(this, arguments);
+  if (uid && p && p.fid) updateDoc(doc(db, 'posts', p.fid), { likedBy: p.liked ? arrayUnion(uid) : arrayRemove(uid) }).catch(e => { fail('like', e); toast('Suka gagal tersimpan'); });
+  return r;
+};
+const oCom = window.submitPostComment;
+window.submitPostComment = function (id) {
+  const p = feedPosts.find(x => x.id === id);
+  if (!uid || !p || !p.fid) return oCom.apply(this, arguments);
+  const inp = $('commentInput-' + id), t = inp && inp.value.trim(); if (!t) return;
+  inp.value = ''; try { delete feedDrafts['commentInput-' + id]; } catch (e) {}
+  addDoc(collection(db, 'posts', p.fid, 'comments'), { uid, name: myName(), text: t.slice(0, 500), createdAt: serverTimestamp() })
+    .catch(e => { fail('comment', e); toast('Komentar gagal terkirim: ' + (e.code || e.message)); });
+};
+const oEdit = window.saveEditPost;
+window.saveEditPost = function (id) {
+  const p = feedPosts.find(x => x.id === id), before = p && p.content, r = oEdit.apply(this, arguments);
+  if (uid && p && p.fid && p.mine && p.content !== before) updateDoc(doc(db, 'posts', p.fid), { content: p.content || '', edited: true }).catch(e => fail('edit', e));
+  return r;
+};
+const oRem = window.removePost;
+window.removePost = function (id, own) {
+  const p = feedPosts.find(x => x.id === id), r = oRem.apply(this, arguments);
+  if (uid && p && p.fid) {
+    if (own && p.mine) deleteDoc(doc(db, 'posts', p.fid)).catch(e => fail('delete', e));
+    else { hidden.add(p.fid); saveSet(KH, hidden); }
+  }
+  return r;
+};
+
+/* ================= siklus ================= */
+function attach() {
+  storiesReady = postsReady = false; lastSig = ''; stable = 0; lastViews = null;
+  unsubs.push(onSnapshot(query(collection(db, 'stories'), where('audience', 'array-contains', uid)), snap => {
+    remoteStories = snap.docs.map(d => Object.assign({ id: d.id }, d.data({ serverTimestamps: 'estimate' })));
+    rebuildStories(); storiesReady = true;
+  }, e => fail('stories', e)));
+  unsubs.push(onSnapshot(doc(db, 'stories', uid), onOwnStory, e => fail('story-own', e)));
+  unsubs.push(onSnapshot(query(collection(db, 'posts'), where('audience', 'array-contains', uid)), onPosts, e => fail('posts', e)));
+}
+function teardown() {
+  unsubs.forEach(f => { try { f(); } catch (e) {} }); unsubs = [];
+  cUnsubs.forEach(f => { try { f(); } catch (e) {} }); cUnsubs.clear();
+  const had = uid; uid = null; remoteStories = []; postDocs = []; ownDoc = false; ownCreated = 0;
+  for (let i = feedPosts.length - 1; i >= 0; i--) if (feedPosts[i].fid) feedPosts.splice(i, 1);
+  storiesData.length = 0;
+  if (myStory && myStory._fb === true) myStory = null;
+  if (had) { try { renderHomeFeedAndStories(); } catch (e) {} }
+}
+onAuthStateChanged(auth, u => { teardown(); if (!u) return; uid = u.uid; attach(); });
+
+/* kontak baru / nama kontak baru dimuat: perbarui nama di status & feed, dan tambahkan kontak baru ke audiens kiriman saya */
+setInterval(() => {
+  if (!uid) return;
+  const names = chatsData.map(c => (c.fbId || c.id) + ':' + c.name).join('|');
+  if (names !== lastNames) { lastNames = names; rebuildStories(); if (postDocs.length) syncPosts(); }
+  const cs = contactUids().sort(), sig = cs.join(',');
+  if (sig !== lastSig) { lastSig = sig; stable = 0; return; }
+  if (++stable !== 2 || !cs.length) return;
+  feedPosts.forEach(p => {
+    if (!p.mine || !p.fid || !p._aud) return;
+    const miss = cs.filter(u => p._aud.indexOf(u) < 0);
+    if (miss.length) { p._aud = p._aud.concat(miss); updateDoc(doc(db, 'posts', p.fid), { audience: arrayUnion(...miss) }).catch(e => fail('aud', e)); }
+  });
+  if (ownDoc && myStory && myStory._fb === true) {
+    const miss = cs.filter(u => ownAud.indexOf(u) < 0);
+    if (miss.length) { ownAud = ownAud.concat(miss); updateDoc(doc(db, 'stories', uid), { audience: arrayUnion(...miss) }).catch(e => fail('aud', e)); }
+  }
+}, 2500);
+/* waktu relatif ("5 mnt") dan sisa waktu status ikut berjalan */
+setInterval(() => {
+  if (!uid || document.hidden) return;
+  const a = document.activeElement; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return;
+  rebuildStories();
+  if (postDocs.length) syncPosts();
+}, 60000);
 </script>
 </body>
 </html>
