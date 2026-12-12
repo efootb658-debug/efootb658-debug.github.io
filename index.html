@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Pasang GiChat</title>
+<meta name="theme-color" content="#F2F2F7" />
+<meta name="description" content="Pasang GiChat di layar utama HP atau komputer Anda, langsung dari browser." />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<style>
+:root{--bg:#F2F2F7;--card:#fff;--ink:#0F172A;--mute:#6B7280;--line:rgba(15,23,42,.08);--blue:#2563EB}
+@media (prefers-color-scheme:dark){:root{--bg:#0B0F19;--card:#161C2A;--ink:#F9FAFB;--mute:#9CA3AF;--line:rgba(255,255,255,.09);--blue:#60A5FA}}
+*{box-sizing:border-box}
+html{height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  padding:calc(40px + env(safe-area-inset-top,0px)) 20px calc(32px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center}
+main{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.logo{width:112px;height:112px;border-radius:26px;box-shadow:0 18px 40px -14px rgba(37,99,235,.45)}
+h1{font-size:34px;font-weight:800;letter-spacing:-.03em;margin:22px 0 0}
+h1 b{color:var(--blue);font-weight:800}
+.lead{color:var(--mute);font-size:16px;line-height:1.5;margin:10px 0 26px;max-width:320px}
+.btn{width:100%;height:54px;border:0;border-radius:999px;font:700 16px inherit;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.main{background:var(--ink);color:var(--bg);box-shadow:0 12px 26px -12px rgba(15,23,42,.5)}
+.btn.main[hidden]{display:none}
+.btn.ghost{background:transparent;color:var(--mute);height:44px;font-weight:600;font-size:14.5px;margin-top:6px}
+.btn:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.how{width:100%;margin-top:26px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 18px}
+.how h2{font-size:15px;margin:14px 0 4px}
+.how ol{margin:0 0 14px;padding-left:20px;color:var(--mute);font-size:14.5px;line-height:1.6}
+.how li b{color:var(--ink);font-weight:600}
+.how section+section{border-top:1px solid var(--line)}
+.done{display:none;color:var(--mute);font-size:14.5px;margin-top:4px}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="icons/icon-512.png" alt="Logo GiChat" width="112" height="112" />
+  <h1>Gi<b>Chat</b></h1>
+  <p class="lead">Ngobrol, berbagi, dan terhubung. Pasang di layar utama supaya terbuka layaknya aplikasi biasa.</p>
+
+  <button id="pasang" class="btn main" hidden>Pasang aplikasi</button>
+  <p id="sudah" class="done">GiChat sudah terpasang di perangkat ini.</p>
+  <a class="btn ghost" href="app.html">Buka tanpa memasang</a>
+
+  <div class="how">
+    <section id="how-ios">
+      <h2>iPhone dan iPad (Safari)</h2>
+      <ol>
+        <li>Ketuk tombol <b>Bagikan</b> di bar bawah Safari.</li>
+        <li>Pilih <b>Tambah ke Layar Utama</b>.</li>
+        <li>Ketuk <b>Tambah</b>.</li>
+      </ol>
+    </section>
+    <section id="how-android">
+      <h2>Android (Chrome)</h2>
+      <ol>
+        <li>Ketuk <b>Pasang aplikasi</b> di atas, atau menu <b>⋮</b> di pojok kanan atas.</li>
+        <li>Pilih <b>Instal aplikasi</b>, lalu <b>Instal</b>.</li>
+      </ol>
+    </section>
+    <section id="how-desktop">
+      <h2>Komputer (Chrome atau Edge)</h2>
+      <ol>
+        <li>Klik ikon pasang di ujung kanan kolom alamat, atau tombol <b>Pasang aplikasi</b> di atas.</li>
+      </ol>
+    </section>
+  </div>
+</main>
+<script>
+(function(){
+  var tombol=document.getElementById('pasang'), sudah=document.getElementById('sudah'), tunda=null;
+  var ua=navigator.userAgent, ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), android=/Android/.test(ua);
+  var standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  // tampilkan panduan yang relevan saja; di komputer tampilkan semuanya tidak perlu
+  document.getElementById('how-ios').style.display=ios?'':'none';
+  document.getElementById('how-android').style.display=android?'':'none';
+  document.getElementById('how-desktop').style.display=(ios||android)?'none':'';
+  if(standalone){ sudah.style.display='block'; }
+  window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); tunda=e; if(!standalone) tombol.hidden=false; });
+  tombol.addEventListener('click',function(){
+    if(!tunda) return; tunda.prompt();
+    tunda.userChoice.then(function(){ tunda=null; tombol.hidden=true; });
+  });
+  window.addEventListener('appinstalled',function(){ tombol.hidden=true; sudah.style.display='block'; });
+  if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function(){});
+})();
+</script>
+</body>
+</html>
