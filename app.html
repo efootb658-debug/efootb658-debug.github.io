@@ -7064,7 +7064,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
             <div style="min-width:0; flex:1;">
               <div style="font-weight:700; font-size:16px; color:${c.missed ? '#EF4444' : 'var(--text-strong)'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c.name)}</div>
               <div style="font-size:13px; color:var(--text-secondary); display:flex; align-items:center; gap:5px; margin-top:2px;">
-                <span style="color:${c.missed ? '#EF4444' : '#2563EB'}; font-weight:800;">${c.missed ? '↙' : '↗'}</span>
+                <span style="color:${c.missed ? '#EF4444' : '#2563EB'}; font-weight:800;">${c.missed || /^Incoming/.test(c.type) ? '↙' : '↗'}</span>
                 <span>${c.type}</span>${c.detail ? `<span style="color:${c.missed ? '#EF4444' : 'var(--text-muted)'};">· ${escapeHtml(c.detail)}</span>` : ''}
               </div>
             </div>
@@ -15147,6 +15147,20 @@ window.sendRoomMessage = function () {
    Isi dengan kredensial TURN milik sendiri (Metered / Cloudflare Calls / Twilio / coturn), contoh:
    const TURN = [{ urls: ['turn:HOST:443?transport=tcp', 'turns:HOST:443?transport=tcp'], username: 'USER', credential: 'PASS' }]; */
 const TURN = [];
+/* ATAU pakai URL API kredensial (contoh Metered): 'https://NAMAAPP.metered.live/api/v1/turn/credentials?apiKey=APIKEY' */
+const TURN_API = '';
+let turnLoaded = false;
+async function loadTurn() {
+  if (!TURN_API || turnLoaded) return;
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 5000);
+  try {
+    const r = await fetch(TURN_API, { signal: ac.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const list = await r.json();
+    ICE.iceServers = ICE.iceServers.concat(list); turnLoaded = true;
+  } catch (e) { console.warn('TURN', e); }
+  finally { clearTimeout(t); }
+}
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }].concat(TURN), iceCandidatePoolSize: 4 };
 let gcCall = null, incomingId = null, incomingData = null, ringIv = null, incomingTo = null;
 const byId = id => document.getElementById(id);
@@ -15177,7 +15191,7 @@ function ensureCallDom() {
 
 async function getMedia(video) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.RTCPeerConnection) { showToast('Browser tidak mendukung panggilan (butuh HTTPS)'); return null; }
-  try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: video ? { facingMode: 'user' } : false }); }
+  try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: video ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } } : false }); }
   catch (e) { console.warn('getMedia', e); showToast((video ? 'Kamera/mikrofon: ' : '') + (typeof gcMicErr === 'function' ? gcMicErr(e) : 'Izin mikrofon ditolak')); return null; }
 }
 function addCand(g, d) {
@@ -15186,23 +15200,37 @@ function addCand(g, d) {
 function flushCand(g) { const l = g.cand; g.cand = []; l.forEach(d => g.pc.addIceCandidate(new RTCIceCandidate(d)).catch(() => {})); }
 function mkPc(g, side) {
   const pc = new RTCPeerConnection(ICE), mine = collection(g.ref, side + 'Candidates');
-  pc.onicecandidate = e => { if (e.candidate) addDoc(mine, e.candidate.toJSON()).catch(() => {}); };
+  g.types = new Set();
+  pc.onicecandidate = e => {
+    if (!e.candidate) return;
+    if (e.candidate.type) g.types.add(e.candidate.type);
+    addDoc(mine, e.candidate.toJSON()).catch(err => { console.warn('candidate', err); g.sigErr = err.code || err.message; });
+  };
   pc.ontrack = e => {
     const rv = byId('gcRemoteVideo'), st = e.streams[0] || new MediaStream([e.track]);
-    rv.srcObject = st; rv.play().catch(() => {});
+    rv.srcObject = st;
+    // kalau browser menahan autoplay, putar saat layar panggilan disentuh
+    rv.play().catch(() => byId('callScreenModal').addEventListener('click', () => rv.play().catch(() => {}), { once: true }));
     if (e.track.kind === 'video') byId('callScreenModal').classList.add('gc-rv');
   };
   pc.onconnectionstatechange = () => {
     if (gcCall !== g) return;
     const st = pc.connectionState;
     if (st === 'connected') { clearTimeout(g.dc); g.connected = true; clearTimeout(g.to); if (CALL.state === 'ringing') ftConnect(); }
-    else if (st === 'failed') { console.warn('pc failed', pc.iceConnectionState, pc.iceGatheringState); endReal('Koneksi gagal (jaringan memblokir panggilan langsung' + (TURN.length ? '' : ', belum ada server TURN') + ')', false); }
+    else if (st === 'failed') { console.warn('pc failed', pc.iceConnectionState, pc.iceGatheringState); endReal(failReason(g), false); }
     else if (st === 'disconnected') { clearTimeout(g.dc); g.dc = setTimeout(() => { if (gcCall === g && pc.connectionState !== 'connected') endReal('Koneksi terputus', false); }, 8000); }
   };
   return pc;
 }
+function failReason(g) {
+  if (g.sigErr) return 'Koneksi gagal: sinyal ditolak Firestore (' + g.sigErr + ')';
+  if (g.types && g.types.has('relay')) return 'Koneksi gagal walau lewat TURN, coba ganti jaringan';
+  if (ICE.iceServers.some(x => [].concat(x.urls).some(u => /^turns?:/.test(u)))) return 'Koneksi gagal: server TURN tidak merespons (cek kredensial/kuota)';
+  return 'Koneksi gagal: jaringan memblokir, server TURN belum diisi';
+}
 function showSelf(g) {
   const modal = byId('callScreenModal'), sv = byId('ftSelfVideo'), vt = g.local.getVideoTracks()[0];
+  CALL.kind = g.video ? 'Panggilan Video' : 'Panggilan Suara';
   CALL.stream = g.local; CALL.video = !!(vt && vt.enabled); CALL.speaker = !!g.video;
   sv.srcObject = g.local; sv.classList.toggle('live', CALL.video); modal.classList.toggle('cam-live', CALL.video);
   ftSyncButtons();
@@ -15223,6 +15251,7 @@ async function startReal(c, video) {
   if (!local) { gcCall = null; CALL.endMsg = 'gagal'; origEnd(); return; }
   g.local = local; showSelf(g);
   try {
+    await loadTurn(); if (gcCall !== g) return;
     const pc = g.pc = mkPc(g, 'caller');
     local.getTracks().forEach(t => pc.addTrack(t, local));
     const offer = await pc.createOffer();
@@ -15300,6 +15329,7 @@ async function acceptCall() {
   if (!local) { gcCall = null; updateDoc(ref, { status: 'declined' }).catch(() => {}); CALL.endMsg = 'gagal'; origEnd(); return; }
   g.local = local; showSelf(g);
   try {
+    await loadTurn(); if (gcCall !== g) return;
     const pc = g.pc = mkPc(g, 'callee');
     local.getTracks().forEach(t => pc.addTrack(t, local));
     await pc.setRemoteDescription(d.offer); flushCand(g);
@@ -15307,7 +15337,7 @@ async function acceptCall() {
     await updateDoc(ref, { answer: { type: ans.type, sdp: ans.sdp }, status: 'accepted' });
     g.unsubs.push(onSnapshot(ref, s => { const x = s.data(); if (gcCall === g && x && x.status === 'ended') endReal(null, true); }));
     g.unsubs.push(onSnapshot(collection(ref, 'callerCandidates'), s => s.docChanges().forEach(ch => { if (ch.type === 'added' && gcCall === g) addCand(g, ch.doc.data()); })));
-    g.to = setTimeout(() => { if (gcCall === g && !g.connected) endReal('Gagal tersambung', false); }, 30000);
+    g.to = setTimeout(() => { if (gcCall === g && !g.connected) endReal(g.pc && g.pc.connectionState !== 'connected' ? failReason(g) : 'Gagal tersambung', false); }, 30000);
   } catch (e) {
     console.warn('accept', e);
     if (gcCall === g) endReal('Gagal menerima panggilan: ' + (e.code || e.message || 'error'), false);
