@@ -15441,11 +15441,15 @@ setMode(false);
 /* Lapisan header: bagian paling atas (setinggi status bar) SOLID dengan warna yang sama persis dengan strip status bar
    (--gc-top, diisi dari JS), lalu memudar halus ke transparan ke bawah (efek kabut) tanpa garis tepi keras.
    Jadi status bar + header tampil menyatu, tidak belang. */
-#chatRoomHeader::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(100% + 34px);z-index:-1;pointer-events:none;
-  /* mulai dari warna strip status bar (solid) lalu memudar + blur ke bawah, tanpa garis tepi */
-  background:linear-gradient(to bottom,var(--gc-top) 0,color-mix(in srgb,var(--gc-top) 92%,transparent) 22%,color-mix(in srgb,var(--gc-top) 60%,transparent) 55%,color-mix(in srgb,var(--gc-top) 22%,transparent) 82%,color-mix(in srgb,var(--gc-top) 0%,transparent) 100%);
-  -webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);
-  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0,#000 55%,transparent 100%);
+#chatRoomHeader::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(100% + 30px);z-index:-1;pointer-events:none;
+  /* Sama seperti footer: warna tint mengikuti wallpaper (--gc-hdr: gelap di wallpaper gelap, terang di wallpaper terang),
+     memudar ke transparan + blur sehingga chat tembus. Lapisan paling atas hanya sehelai tipis warna strip status bar
+     (--gc-top) setinggi ~36px untuk menutup sambungan dengan strip, bukan menutupi seluruh header. */
+  background:
+    linear-gradient(to bottom,var(--gc-top) 0,color-mix(in srgb,var(--gc-top) 55%,transparent) 10px,color-mix(in srgb,var(--gc-top) 0%,transparent) 36px),
+    linear-gradient(to bottom,var(--gc-hdr) 0%,var(--gc-hdr) 50%,transparent 100%);
+  -webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 60%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 60%,transparent 100%);
   box-shadow:none}
 #chatRoomFooter{isolation:isolate}
 #chatRoomFooter::before{content:"";position:absolute;left:0;right:0;bottom:0;top:-18px;z-index:-1;pointer-events:none;
