@@ -37,7 +37,6 @@ document.documentElement.style.backgroundColor=c;})();</script>
   <meta name="description" content="GiChat — messenger dan sosial dengan tampilan liquid glass." />
   <meta name="mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="GiChat" /><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <!-- ===== DATA APLIKASI & DEVELOPER (ubah di sini, otomatis dipakai di Help Center & header) ===== -->
@@ -15724,5 +15723,55 @@ try {
 } catch (e) {}
 </script>
 
+<script id="gcWpPersist">
+/* FIX wallpaper tidak tersimpan:
+   1) wallpaper per-kontak hanya hidup di memori -> sekarang disimpan di localStorage per chat.
+   2) wallpaper global dari galeri disimpan sebagai foto ASLI (bisa >5MB) -> melebihi kuota localStorage dan gagal diam-diam.
+      Sekarang dikecilkan dulu (maks 1280px, JPEG) dan ada pesan kalau tetap gagal disimpan. */
+(function () {
+  var K = 'gichat_chatwp_v1', hyd = new WeakSet();
+  function load() { try { return JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) { return {}; } }
+  function key(c) { return c && (c.fbId != null ? c.fbId : c.id); }
+  function hydrate(c) {
+    if (!c || hyd.has(c)) return; var k = key(c); if (k == null) return; hyd.add(c);
+    var v = load()[k]; if (!v) return;
+    if (v.customWallpaper && !c.customWallpaper) c.customWallpaper = v.customWallpaper;
+    if (v.customWallpaperUrl && !c.customWallpaperUrl) c.customWallpaperUrl = v.customWallpaperUrl;
+  }
+  var a0 = window.applyEffectiveRoomWallpaper;
+  if (typeof a0 === 'function') window.applyEffectiveRoomWallpaper = function (chat) { try { hydrate(chat); } catch (e) {} return a0.apply(this, arguments); };
+  var s0 = window.setContactCustomWallpaper;
+  if (typeof s0 === 'function') window.setContactCustomWallpaper = function () {
+    var r = s0.apply(this, arguments);
+    try {
+      var c = currentRoomChat, k = key(c);
+      if (c && k != null) {
+        var all = load(); all[k] = { customWallpaper: c.customWallpaper || 'global', customWallpaperUrl: c.customWallpaperUrl || null };
+        try { localStorage.setItem(K, JSON.stringify(all)); } catch (e) { showToast('Wallpaper terlalu besar, tidak bisa disimpan'); }
+      }
+    } catch (e) {}
+    return r;
+  };
+  window.handleChatWallpaperUpload = function (ev) {
+    var f = ev.target.files && ev.target.files[0]; if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function (e) {
+      var im = new Image();
+      im.onload = function () {
+        var sc = Math.min(1, 1280 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        appearanceState.wallpaperType = 'custom'; appearanceState.customWallpaperUrl = c.toDataURL('image/jpeg', 0.8);
+        try { localStorage.setItem('gichat_appearance_v1', JSON.stringify(appearanceState)); }
+        catch (err) { showToast('Wallpaper terlalu besar, tidak tersimpan'); }
+        applyAppearanceToDOM(); syncAppearanceControlsUI(); showToast('Wallpaper kustom dari galeri diterapkan!');
+      };
+      im.onerror = function () { showToast('Pilih file gambar yang valid'); };
+      im.src = e.target.result;
+    };
+    fr.readAsDataURL(f); try { ev.target.value = ''; } catch (e) {}
+  };
+})();
+</script>
 </body>
 </html>
