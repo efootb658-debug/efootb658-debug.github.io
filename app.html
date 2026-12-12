@@ -15189,10 +15189,14 @@ function ensureCallDom() {
   byId('gciNo').onclick = declineCall; byId('gciYes').onclick = acceptCall;
 }
 
+let micErr = '';
 async function getMedia(video) {
+  // iPhone: nada dering memakai sesi audio 'playback' yang membuat mikrofon tidak bisa dibuka, jadi kembalikan dulu
+  try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
+  micErr = '';
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.RTCPeerConnection) { showToast('Browser tidak mendukung panggilan (butuh HTTPS)'); return null; }
   try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: video ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } } : false }); }
-  catch (e) { console.warn('getMedia', e); showToast((video ? 'Kamera/mikrofon: ' : '') + (typeof gcMicErr === 'function' ? gcMicErr(e) : 'Izin mikrofon ditolak')); return null; }
+  catch (e) { console.warn('getMedia', e); micErr = (e && e.name) || 'error'; showToast((video ? 'Kamera/mikrofon: ' : '') + (typeof gcMicErr === 'function' ? gcMicErr(e) : 'Izin mikrofon ditolak')); return null; }
 }
 function addCand(g, d) {
   if (g.pc.remoteDescription) g.pc.addIceCandidate(new RTCIceCandidate(d)).catch(() => {}); else g.cand.push(d);
@@ -15326,7 +15330,7 @@ async function acceptCall() {
   ftStatus('Menyambungkan...');
   const local = await getMedia(d.video);
   if (gcCall !== g) { if (local) local.getTracks().forEach(t => t.stop()); return; }
-  if (!local) { gcCall = null; updateDoc(ref, { status: 'declined' }).catch(() => {}); CALL.endMsg = 'gagal'; origEnd(); return; }
+  if (!local) { gcCall = null; updateDoc(ref, { status: 'declined' }).catch(() => {}); CALL.endMsg = 'gagal'; origEnd(); showToast('Mikrofon/kamera gagal dibuka (' + (micErr || 'tidak didukung') + ')'); return; }
   g.local = local; showSelf(g);
   try {
     await loadTurn(); if (gcCall !== g) return;
