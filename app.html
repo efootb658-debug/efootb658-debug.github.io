@@ -2661,6 +2661,148 @@ document.documentElement.style.backgroundColor=c;})();</script>
       #contact-profile-modal.pf-enter,#contact-profile-modal.pf-leave,#contact-profile-modal.pf-enter .pf-hero>*,.pf-panel-posts,.pf-info{animation:none;}
     }
 
+    /* =====================================================================
+       INFO KONTAK v2 — Liquid Glass (cx-*)
+       Hanya menyentuh #contact-profile-modal; class .pf-* lama tetap utuh
+       karena masih dipakai oleh modal Edit profil.
+       ===================================================================== */
+    #contact-profile-modal{
+      --cx-glass:linear-gradient(135deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.40) 50%,rgba(255,255,255,.70) 100%);
+      --cx-edge:rgba(255,255,255,.88);
+      --cx-shadow:0 0 0 .5px rgba(15,23,42,.06),0 12px 28px -14px rgba(30,64,175,.30),0 2px 5px -2px rgba(15,23,42,.06),inset 0 1.5px 2px rgba(255,255,255,.95),inset 0 -1.5px 3px rgba(255,255,255,.5);
+      --cx-blur:blur(22px) saturate(190%);
+      --cx-line:rgba(15,23,42,.08);
+      --cx-thumb:linear-gradient(180deg,#FFFFFF,rgba(255,255,255,.88));
+      --cx-bar:rgba(242,242,247,.72);
+    }
+    #appShell.dark-theme #contact-profile-modal{
+      --cx-glass:linear-gradient(135deg,rgba(255,255,255,.14) 0%,rgba(15,23,42,.32) 50%,rgba(255,255,255,.10) 100%);
+      --cx-edge:rgba(255,255,255,.20);
+      --cx-shadow:0 16px 32px -16px rgba(0,0,0,.75),inset 0 1.5px 2px rgba(255,255,255,.24),inset 0 -1.5px 3px rgba(255,255,255,.06);
+      --cx-line:rgba(255,255,255,.09);
+      --cx-thumb:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.14));
+      --cx-bar:rgba(11,15,25,.68);
+    }
+    #contact-profile-modal .hidden{display:none !important;}
+
+    /* latar aurora biru: memberi sesuatu untuk di-blur oleh kaca */
+    .cx-aurora{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;}
+    .cx-aurora i{position:absolute;border-radius:50%;will-change:transform;}
+    .cx-aurora i:nth-child(1){width:380px;height:380px;left:-120px;top:-110px;background:radial-gradient(circle,rgba(37,99,235,.55),rgba(37,99,235,0) 68%);animation:cxDrift1 22s ease-in-out infinite alternate;}
+    .cx-aurora i:nth-child(2){width:340px;height:340px;right:-130px;top:90px;background:radial-gradient(circle,rgba(56,189,248,.42),rgba(56,189,248,0) 68%);animation:cxDrift2 26s ease-in-out infinite alternate;}
+    .cx-aurora i:nth-child(3){width:420px;height:420px;left:-60px;bottom:-190px;background:radial-gradient(circle,rgba(30,58,138,.26),rgba(30,58,138,0) 68%);}
+    #appShell.dark-theme .cx-aurora i:nth-child(1){background:radial-gradient(circle,rgba(37,99,235,.62),rgba(37,99,235,0) 68%);}
+    #appShell.dark-theme .cx-aurora i:nth-child(2){background:radial-gradient(circle,rgba(56,189,248,.28),rgba(56,189,248,0) 68%);}
+    #appShell.dark-theme .cx-aurora i:nth-child(3){background:radial-gradient(circle,rgba(59,130,246,.30),rgba(59,130,246,0) 68%);}
+    @keyframes cxDrift1{from{transform:translate3d(0,0,0);}to{transform:translate3d(46px,38px,0);}}
+    @keyframes cxDrift2{from{transform:translate3d(0,0,0);}to{transform:translate3d(-40px,52px,0);}}
+
+    /* header kaca yang menyatu dengan status bar */
+    .cx-header{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px;transition:background-color .25s ease,box-shadow .25s ease;}
+    .cx-header.scrolled{background-color:var(--cx-bar);-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);box-shadow:0 .5px 0 var(--cx-line);}
+    .cx-header-right{display:flex;align-items:center;gap:8px;}
+    .cx-circle{width:40px;height:40px;border-radius:999px;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--text-strong);border:1.5px solid var(--cx-edge);background:var(--cx-glass);-webkit-backdrop-filter:var(--cx-blur);backdrop-filter:var(--cx-blur);box-shadow:var(--cx-shadow);}
+    .cx-fav.on{color:var(--accent-blue);}
+    .cx-fav.on svg{fill:currentColor;}
+    .cx-title{flex:1;min-width:0;text-align:center;font-size:16px;font-weight:700;letter-spacing:-.2px;color:var(--text-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .22s ease;}
+
+    .cx-scroll{position:relative;z-index:1;display:block;flex:1;min-height:0;overflow-y:auto;padding-top:calc(56px + env(safe-area-inset-top,0px));padding-bottom:calc(36px + env(safe-area-inset-bottom,0px));}
+
+    /* hero */
+    .cx-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 20px 4px;}
+    .cx-lens{position:relative;padding:7px;border-radius:999px;border:1.5px solid var(--cx-edge);background:var(--cx-glass);-webkit-backdrop-filter:var(--cx-blur);backdrop-filter:var(--cx-blur);box-shadow:var(--cx-shadow),0 22px 44px -18px rgba(37,99,235,.55);}
+    .cx-lens::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(110% 70% at 28% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 58%);pointer-events:none;}
+    #contact-profile-modal #cpAvatarCircle{width:104px !important;height:104px !important;font-size:36px !important;box-shadow:none;}
+    .cx-name{margin-top:14px;max-width:100%;font-size:27px;font-weight:800;letter-spacing:-.6px;line-height:1.15;color:var(--text-strong);overflow-wrap:anywhere;}
+    .cx-phone{margin-top:3px;font-size:15px;color:var(--text-secondary);font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text;}
+    .cx-presence{margin-top:11px;display:inline-flex;align-items:center;gap:7px;padding:5px 13px 5px 11px;border-radius:999px;font-size:12.5px;font-weight:600;line-height:1.25;border:1.5px solid var(--cx-edge);background:var(--cx-glass);-webkit-backdrop-filter:blur(18px) saturate(200%);backdrop-filter:blur(18px) saturate(200%);box-shadow:var(--cx-shadow);}
+    .cx-presence::before{content:"";width:7px;height:7px;border-radius:999px;background:currentColor;flex-shrink:0;}
+    .cx-presence.live::before{animation:cxPulse 1.8s ease-out infinite;}
+    .cx-presence.typing::before{animation-duration:.9s;}
+    @keyframes cxPulse{0%{box-shadow:0 0 0 0 rgba(59,130,246,.6);}100%{box-shadow:0 0 0 8px rgba(59,130,246,0);}}
+
+    .cx-dock{margin-top:18px;display:flex;gap:4px;width:100%;max-width:340px;padding:5px;border-radius:27px;border:1.5px solid var(--cx-edge);background:var(--cx-glass);-webkit-backdrop-filter:var(--cx-blur);backdrop-filter:var(--cx-blur);box-shadow:var(--cx-shadow);}
+    .cx-dock-btn{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 0 9px;border:none;border-radius:22px;background:transparent;font-size:12.5px;font-weight:600;color:var(--text-strong);}
+    .cx-dock-btn i{display:flex;color:var(--accent-blue);}
+    .cx-dock-btn.primary{background:linear-gradient(160deg,#4F8EF7,#1D4ED8);color:#fff;box-shadow:inset 0 1.5px 1px rgba(255,255,255,.45),0 10px 18px -10px rgba(29,78,216,.85);}
+    .cx-dock-btn.primary i{color:#fff;}
+    .cx-selfedit{margin-top:16px;padding:10px 22px;border:1.5px solid var(--cx-edge);border-radius:999px;background:var(--cx-glass);-webkit-backdrop-filter:var(--cx-blur);backdrop-filter:var(--cx-blur);box-shadow:var(--cx-shadow);font-size:14px;font-weight:700;color:var(--accent-blue);}
+
+    .cx-about{margin:16px 16px 0;padding:14px 16px;border-radius:22px;border:1.5px solid var(--cx-edge);background:var(--cx-glass);-webkit-backdrop-filter:var(--cx-blur);backdrop-filter:var(--cx-blur);box-shadow:var(--cx-shadow);}
+    .cx-bio{font-size:15px;line-height:1.45;color:var(--text-primary);word-break:break-word;user-select:text;-webkit-user-select:text;}
+    .cx-biodate{margin-top:6px;font-size:12px;color:var(--text-muted);}
+
+    /* tab segmented kaca dengan thumb yang meluncur */
+    .cx-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:16px 16px 0;padding:4px;border-radius:999px;border:1.5px solid var(--cx-edge);background:var(--cx-glass);-webkit-backdrop-filter:var(--cx-blur);backdrop-filter:var(--cx-blur);box-shadow:var(--cx-shadow);}
+    .cx-seg-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--cx-thumb);box-shadow:0 2px 8px -2px rgba(15,23,42,.22),inset 0 1px 1px rgba(255,255,255,.7);transition:transform .42s cubic-bezier(.22,1.15,.36,1);}
+    .cx-seg[data-tab="info"] .cx-seg-thumb{transform:translateX(100%);}
+    .cx-seg-btn{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:10px 0;border:none;background:none;font-size:14px;font-weight:600;color:var(--text-secondary);transition:color .25s ease;}
+    .cx-seg-btn.on{color:var(--text-strong);}
+    .cx-seg-btn small{font-size:12px;font-weight:700;color:var(--accent-blue);}
+    .cx-seg-btn small:empty{display:none;}
+
+    #contact-profile-modal .cx-panel{display:flex;flex-direction:column;gap:12px;padding:14px 16px 0;min-height:0;background:transparent;}
+    #contact-profile-modal .cx-panel.hidden{display:none !important;}
+
+    /* ringkasan berkas bersama (angka dihitung langsung dari pesan) */
+    .cx-shared{display:grid;grid-template-columns:repeat(3,1fr);padding:6px 0;border-radius:24px;border:1.5px solid var(--cx-edge);background:var(--cx-glass);-webkit-backdrop-filter:var(--cx-blur);backdrop-filter:var(--cx-blur);box-shadow:var(--cx-shadow);}
+    .cx-stat{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 16px 11px;border:none;background:none;text-align:left;border-radius:20px;}
+    .cx-stat+.cx-stat::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:1px;background:var(--cx-line);}
+    .cx-stat i{display:flex;margin-bottom:8px;color:var(--accent-blue);}
+    .cx-stat b{font-size:26px;font-weight:800;letter-spacing:-.6px;line-height:1;color:var(--text-strong);font-variant-numeric:tabular-nums;}
+    .cx-stat b.bump{animation:cxBump .5s cubic-bezier(.34,1.56,.64,1);}
+    .cx-stat span{font-size:12.5px;font-weight:600;color:var(--text-secondary);}
+    @keyframes cxBump{0%{transform:scale(1);}40%{transform:scale(1.28);color:var(--accent-blue);}100%{transform:scale(1);}}
+
+    .cx-card{overflow:hidden;border-radius:24px;border:1.5px solid var(--cx-edge);background:var(--cx-glass);-webkit-backdrop-filter:var(--cx-blur);backdrop-filter:var(--cx-blur);box-shadow:var(--cx-shadow);}
+    .cx-row{position:relative;display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;}
+    .cx-row+.cx-row::before{content:"";position:absolute;top:0;left:60px;right:0;height:1px;background:var(--cx-line);}
+    .cx-ico{width:32px;height:32px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:11px;color:var(--accent-blue);background:linear-gradient(160deg,rgba(96,165,250,.30),rgba(37,99,235,.14));box-shadow:inset 0 1px 1px rgba(255,255,255,.6);}
+    .cx-lbl{flex:1;min-width:0;font-size:15.5px;font-weight:500;color:var(--text-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .cx-val{display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;font-size:13.5px;font-weight:600;color:var(--text-muted);}
+    .cx-val>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .cx-row:has(.cx-val) .cx-lbl{flex:1 0 auto;}
+    .cx-chev{flex-shrink:0;color:var(--text-muted);}
+    .cx-verified{padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(16,185,129,.16);color:#059669;}
+    .cx-row.danger .cx-lbl{color:#EF4444;font-weight:600;}
+    .cx-row.danger .cx-ico{color:#EF4444;background:linear-gradient(160deg,rgba(248,113,113,.30),rgba(239,68,68,.12));}
+
+    /* kartu postingan di tab Postingan */
+    #contact-profile-modal .pf-post{padding:14px 16px 10px;border:1.5px solid var(--cx-edge);border-radius:22px;background:var(--cx-glass);-webkit-backdrop-filter:var(--cx-blur);backdrop-filter:var(--cx-blur);box-shadow:var(--cx-shadow);overflow:hidden;}
+    #contact-profile-modal .pf-panel-posts .pf-empty{padding:30px 20px;border:1.5px solid var(--cx-edge);border-radius:22px;background:var(--cx-glass);-webkit-backdrop-filter:var(--cx-blur);backdrop-filter:var(--cx-blur);box-shadow:var(--cx-shadow);}
+
+    /* animasi masuk hero (satu momen terorkestrasi) */
+    #contact-profile-modal.pf-enter .cx-hero>*{animation:pfRise .6s cubic-bezier(.22,1,.36,1) both;}
+    #contact-profile-modal.pf-enter .cx-hero>:nth-child(2){animation-delay:.05s;}
+    #contact-profile-modal.pf-enter .cx-hero>:nth-child(3){animation-delay:.09s;}
+    #contact-profile-modal.pf-enter .cx-hero>:nth-child(4){animation-delay:.13s;}
+    #contact-profile-modal.pf-enter .cx-hero>:nth-child(5){animation-delay:.18s;}
+    #contact-profile-modal.pf-enter .cx-hero>:nth-child(6){animation-delay:.22s;}
+
+    /* galeri media bersama (data nyata dari obrolan) */
+    .cx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;}
+    .cx-gtile{position:relative;display:block;aspect-ratio:1/1;padding:0;border:none;border-radius:14px;overflow:hidden;background:var(--bg-subtle);}
+    .cx-gtile img,.cx-gtile video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;}
+    .cx-gplay{position:absolute;right:6px;bottom:6px;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
+    .cx-gempty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 28px;text-align:center;color:var(--text-muted);font-size:14px;line-height:1.45;}
+    .cx-gempty i{display:flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:18px;color:var(--accent-blue);background:var(--accent-blue-soft);}
+    .cx-glist{display:flex;flex-direction:column;gap:10px;}
+    .cx-gitem{display:flex;align-items:center;gap:12px;}
+    .cx-gitem .cx-gic{display:flex;align-items:center;justify-content:center;width:42px;height:42px;flex-shrink:0;border-radius:12px;font-size:12px;font-weight:800;color:#fff;background:var(--accent-blue);}
+    .cx-gitem .cx-gt{min-width:0;flex:1;}
+    .cx-gitem .cx-g1{font-size:14px;font-weight:700;color:var(--text-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .cx-gitem .cx-g2{margin-top:2px;font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .cx-gitem .cx-g2.link{color:var(--accent-blue);}
+    .cx-gitem .cx-gtime{flex-shrink:0;font-size:11px;color:var(--text-muted);}
+
+    @media (prefers-reduced-motion: reduce){
+      .cx-aurora i,.cx-presence.live::before,.cx-stat b.bump,#contact-profile-modal.pf-enter .cx-hero>*{animation:none !important;}
+      .cx-seg-thumb{transition:none;}
+    }
+
+    /* tombol + kecil di story sendiri (tambah status lagi tanpa tab Status) */
+    .fd-story.mine-has{position:relative;}
+    .fd-plus{position:absolute;left:calc(50% + 8px);top:30px;width:20px;height:20px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:var(--accent-blue);color:#fff;border:2px solid var(--bg-app);box-shadow:0 2px 6px rgba(37,99,235,.4);}
     /* ---- Edit profil (rapi) ---- */
     .ep-title{font-size:13px;font-weight:600;color:var(--text-muted);padding:0 6px 8px;}
     .ep-card{background:var(--bg-card);border-radius:20px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05);}
@@ -3521,7 +3663,8 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
             </div>
           </div>
 
-          <div class="segmented-bar">
+          <!-- Tab Feed|Status disembunyikan: Home hanya menampilkan Feed + story kontak. Hapus style display:none untuk mengembalikan. -->
+          <div class="segmented-bar" id="homeSubBar" style="display:none;">
             <div id="homeSubPill" class="segmented-pill"></div>
             <button id="btnSubFeed" onclick="switchHomeSubTab(0)" class="tactile segmented-btn" style="color:var(--accent-blue);">
               <svg width="15" height="15" fill="currentColor" viewBox="0 0 20 20">
@@ -4792,62 +4935,101 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
     <!-- OVERLAY 10: CONTACT PROFILE INFO MODAL                    -->
     <!-- ========================================================= -->
     <div id="contact-profile-modal" class="overlay-screen hidden" style="background:var(--bg-app); z-index:54;">
-      <div id="contactProfileHeader" class="pf-header">
-        <button onclick="closeContactProfileModal()" class="tactile pf-icon-btn" aria-label="Kembali"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></button>
-        <span id="pfHeaderTitle" class="pf-title"></span>
-        <div style="display:flex; align-items:center; gap:8px;"><button id="pfContactEdit" type="button" onclick="gcEditContactName()" class="tactile pf-icon-btn hidden" aria-label="Edit nama kontak"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></button><button id="cpTopFavBtn" onclick="toggleFavoriteFromProfile()" class="tactile pf-icon-btn pf-fav" aria-label="Favorit"><svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button></div>
+      <div class="cx-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+      <div id="contactProfileHeader" class="cx-header">
+        <button onclick="closeContactProfileModal()" class="tactile cx-circle" aria-label="Kembali"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></button>
+        <span id="pfHeaderTitle" class="cx-title"></span>
+        <div class="cx-header-right">
+          <button id="pfContactEdit" type="button" onclick="gcEditContactName()" class="tactile cx-circle hidden" aria-label="Edit nama kontak"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></button>
+          <button id="cpTopFavBtn" onclick="toggleFavoriteFromProfile()" class="tactile cx-circle cx-fav" aria-label="Favorit"><svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+        </div>
       </div>
 
-      <div id="pfScroll" class="no-scrollbar pf-scroll" onscroll="onProfileScroll()">
-        <section class="pf-hero">
-          <div id="cpAvatarRing" style="display:inline-flex; border-radius:999px;">
-            <div id="cpAvatarCircle" class="avatar-circle" style="width:92px; height:92px; background:#2563EB; font-size:32px; overflow:hidden;">N</div>
+      <div id="pfScroll" class="no-scrollbar cx-scroll" onscroll="onProfileScroll()">
+        <section class="cx-hero">
+          <div class="cx-lens">
+            <div id="cpAvatarRing" style="display:inline-flex; border-radius:999px;">
+              <div id="cpAvatarCircle" class="avatar-circle" style="width:92px; height:92px; background:#2563EB; font-size:32px; overflow:hidden;">N</div>
+            </div>
           </div>
-          <h2 id="cpName" class="pf-name"></h2>
-          <div id="cpPhone" class="pf-sub"></div>
-          <div id="pfActions" class="pf-actions">
-            <button type="button" onclick="focusChatFromProfile()" class="tactile pf-act"><i><svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg></i>Pesan</button>
-            <button type="button" onclick="triggerProfileCall('voice')" class="tactile pf-act"><i><svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg></i>Telepon</button>
-            <button type="button" onclick="triggerProfileCall('video')" class="tactile pf-act"><i><svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg></i>Video</button>
+          <h2 id="cpName" class="cx-name"></h2>
+          <div id="cpPhone" class="cx-phone"></div>
+          <div id="cpStatusText" class="cx-presence">online</div>
+          <div id="pfActions" class="cx-dock">
+            <button type="button" onclick="focusChatFromProfile()" class="tactile cx-dock-btn primary"><i><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg></i><span>Pesan</span></button>
+            <button type="button" onclick="triggerProfileCall('voice')" class="tactile cx-dock-btn"><i><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg></i><span>Telepon</span></button>
+            <button type="button" onclick="triggerProfileCall('video')" class="tactile cx-dock-btn"><i><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg></i><span>Video</span></button>
           </div>
-          <button id="pfSelfEdit" type="button" onclick="editFromSelfProfile()" class="tactile pf-edit hidden">Edit profil</button>
+          <button id="pfSelfEdit" type="button" onclick="editFromSelfProfile()" class="tactile cx-selfedit hidden">Edit profil</button>
         </section>
 
-        <div id="pfAbout" class="pf-about">
-          <div id="cpBioText" class="pf-bio"></div>
-          <div class="pf-chips">
-            <div id="cpStatusText" class="pf-status">online</div>
-            <div id="cpBioDate" class="pf-bio-date"></div>
-          </div>
+        <div id="pfAbout" class="cx-about">
+          <div id="cpBioText" class="cx-bio"></div>
+          <div id="cpBioDate" class="cx-biodate"></div>
         </div>
 
-        <div id="pfTabs" class="pf-tabs">
-          <button id="pfTab-posts" type="button" onclick="switchProfileTab('posts')" class="pf-tab">Postingan<small id="pfPostCount"></small></button>
-          <button id="pfTab-info" type="button" onclick="switchProfileTab('info')" class="pf-tab">Info</button>
+        <div id="pfTabs" class="cx-seg" data-tab="info">
+          <span class="cx-seg-thumb" aria-hidden="true"></span>
+          <button id="pfTab-posts" type="button" onclick="switchProfileTab('posts')" class="cx-seg-btn"><span>Postingan</span><small id="pfPostCount"></small></button>
+          <button id="pfTab-info" type="button" onclick="switchProfileTab('info')" class="cx-seg-btn"><span>Info</span></button>
         </div>
 
-        <div id="pfPanelPosts" class="pf-panel-posts"></div>
+        <div id="pfPanelPosts" class="pf-panel-posts cx-panel"></div>
 
-        <div id="pfPanelInfo" class="pf-info hidden">
-          <div class="settings-group">
-            <div onclick="openMediaGalleryModal('media')" class="tactile-row settings-item"><div class="settings-item-left"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zM21 15l-5-5L5 21"/></svg><span>Media, tautan, dan dokumen</span></div><div style="display:flex;align-items:center;gap:6px;color:var(--text-muted);font-size:13px;font-weight:600;"><span id="cpMediaCount">0</span><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></div></div>
-            <div onclick="searchInChatFromProfile()" class="tactile-row settings-item"><div class="settings-item-left"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-3.5-3.5"/></svg><span>Cari dalam chat</span></div><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></div>
+        <div id="pfPanelInfo" class="pf-info cx-panel hidden">
+          <div class="cx-shared">
+            <button type="button" onclick="openMediaGalleryModal('media')" class="tactile cx-stat">
+              <i><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zM21 15l-5-5L5 21"/></svg></i>
+              <b id="cxCntMedia">0</b><span>Media</span>
+            </button>
+            <button type="button" onclick="openMediaGalleryModal('links')" class="tactile cx-stat">
+              <i><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M10 13a5 5 0 007.07 0l2.83-2.83a5 5 0 00-7.07-7.07L11.5 4.43"/><path d="M14 11a5 5 0 00-7.07 0L4.1 13.83a5 5 0 007.07 7.07l1.33-1.33"/></svg></i>
+              <b id="cxCntLinks">0</b><span>Tautan</span>
+            </button>
+            <button type="button" onclick="openMediaGalleryModal('docs')" class="tactile cx-stat">
+              <i><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></i>
+              <b id="cxCntDocs">0</b><span>Dokumen</span>
+            </button>
           </div>
-          <div class="settings-group">
-            <div class="settings-item">
-              <div class="settings-item-left"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg><span>Bisukan notifikasi</span></div>
-              <button id="cpMuteSwitch" type="button" onclick="toggleMuteFromProfile()" class="ios-switch" aria-label="Bisukan notifikasi"><span class="ios-switch-knob"></span></button>
+
+          <div class="cx-card">
+            <div onclick="searchInChatFromProfile()" class="tactile-row cx-row">
+              <i class="cx-ico"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-3.5-3.5"/></svg></i>
+              <span class="cx-lbl">Cari dalam chat</span>
+              <svg class="cx-chev" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
             </div>
-            <div onclick="openContactWallpaperSoundSheet()" class="tactile-row settings-item"><div class="settings-item-left"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 000 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/></svg><span>Wallpaper &amp; suara</span></div><div style="display:flex;align-items:center;gap:6px;color:var(--text-muted);font-size:13px;font-weight:600;"><span id="cpSoundSummaryLabel">Default</span><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></div></div>
-            <div onclick="openDisappearingDurationSheet()" class="tactile-row settings-item"><div class="settings-item-left"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 3M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span>Pesan sementara</span></div><div style="display:flex;align-items:center;gap:6px;color:var(--text-muted);font-size:13px;font-weight:600;"><span id="cpDisappearingLabel">Mati</span><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></div></div>
-            <div onclick="openEncryptionVerifyModal()" class="tactile-row settings-item">
-              <div class="settings-item-left"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 11h14v10H5zM8 11V7a4 4 0 118 0v4"/></svg><span>Enkripsi</span><span id="cpEncVerifiedBadge" class="hidden" style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(16,185,129,0.16); color:#059669;">✓ Terverifikasi</span></div>
-              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            <div class="cx-row">
+              <i class="cx-ico"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg></i>
+              <span class="cx-lbl">Bisukan Notifikasi</span>
+              <button id="cpMuteSwitch" type="button" onclick="toggleMuteFromProfile()" class="ios-switch" aria-label="Bisukan Notifikasi"><span class="ios-switch-knob"></span></button>
+            </div>
+            <div onclick="openContactWallpaperSoundSheet()" class="tactile-row cx-row">
+              <i class="cx-ico"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 000 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/></svg></i>
+              <span class="cx-lbl">Wallpaper &amp; suara</span>
+              <span class="cx-val"><span id="cpSoundSummaryLabel">Default</span><svg class="cx-chev" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></span>
+            </div>
+            <div onclick="openDisappearingDurationSheet()" class="tactile-row cx-row">
+              <i class="cx-ico"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 3M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></i>
+              <span class="cx-lbl">Pesan sementara</span>
+              <span class="cx-val"><span id="cpDisappearingLabel">Mati</span><svg class="cx-chev" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></span>
+            </div>
+            <div onclick="openEncryptionVerifyModal()" class="tactile-row cx-row">
+              <i class="cx-ico"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 11h14v10H5zM8 11V7a4 4 0 118 0v4"/></svg></i>
+              <span class="cx-lbl">Enkripsi</span>
+              <span class="cx-val"><span id="cpEncVerifiedBadge" class="cx-verified hidden">✓ Terverifikasi</span><svg class="cx-chev" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></span>
             </div>
           </div>
-          <div class="settings-group">
-            <div onclick="openBlockConfirmSheet()" class="tactile-row settings-item"><div class="settings-item-left pf-danger" style="color:#EF4444; font-weight:600;"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18zM5.6 5.6l12.8 12.8"/></svg><span id="cpBlockActionLabel">Blokir kontak</span></div></div>
-            <div onclick="openReportConfirmSheet()" class="tactile-row settings-item"><div class="settings-item-left pf-danger" style="color:#EF4444; font-weight:600;"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg><span id="cpReportActionLabel">Laporkan kontak</span></div></div>
+
+          <div class="cx-card">
+            <div onclick="openBlockConfirmSheet()" class="tactile-row cx-row danger">
+              <i class="cx-ico"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18zM5.6 5.6l12.8 12.8"/></svg></i>
+              <span id="cpBlockActionLabel" class="cx-lbl">Blokir kontak</span>
+            </div>
+            <div onclick="openReportConfirmSheet()" class="tactile-row cx-row danger">
+              <i class="cx-ico"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg></i>
+              <span id="cpReportActionLabel" class="cx-lbl">Laporkan kontak</span>
+            </div>
           </div>
         </div>
       </div>
@@ -5620,13 +5802,14 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
       const row = document.getElementById('miniStoryRow');
       if (row) {
         const mine = `
-          <button onclick="viewMyOrCreateStory()" class="tactile fd-story" aria-label="Story Anda">
+          <button onclick="viewMyOrCreateStory()" class="tactile fd-story ${myStory ? 'mine-has' : ''}" aria-label="Story Anda">
             <span class="fd-ring ${myStory ? '' : 'add'}">
               <span class="avatar-circle" style="width:46px; height:46px; font-size:14px; background:${userProfilePhotoUrl ? 'transparent' : userProfileAvatarBg};">
                 ${userProfilePhotoUrl ? `<img src="${userProfilePhotoUrl}" alt="Profil" style="width:100%; height:100%; object-fit:cover;" />` : escapeHtml(getUserInitials())}
               </span>
             </span>
             <span class="fd-story-name">${myStory ? 'Anda' : 'Tambah'}</span>
+            ${myStory ? '<span class="fd-plus" role="button" aria-label="Tambah status" onclick="event.stopPropagation(); openCreateStoryModal()"><svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>' : ''}
           </button>`;
         const others = storiesData.map((st, idx) => { const ph = avatarPhotoOf(st.fbUid); return `
           <button onclick="openStoryViewer(${idx})" class="tactile fd-story" aria-label="Story ${escapeHtml(st.name)}">
@@ -5642,7 +5825,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
             </span>
             <span class="fd-story-name">Semua</span>
           </button>`;
-        row.innerHTML = mine + others + all;
+        row.innerHTML = mine + others;
       }
 
       const av = document.getElementById('fdComposerAvatar');
@@ -8217,7 +8400,6 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
         statusColor = chat.isBlocked ? '#EF4444' : _pl.c;
         bio = extra.bio;
         bioDate = 'Diperbarui ' + extra.bioDate;
-        $('cpMediaCount').textContent = 14 + chat.messages.length;
       }
 
       $('cpName').textContent = name;
@@ -8239,11 +8421,13 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
       $('pfTabs').classList.toggle('hidden', self || chat.isGroup);
       $('pfScroll').scrollTop = 0;
       $('pfHeaderTitle').style.opacity = 0;
+      onProfileScroll();
 
       renderProfilePosts();
       switchProfileTab(tab);
       syncContactProfileControls();
       pfShow();
+      try { pfLiveStart(); } catch (e) {}
     }
 
     let pfLeaveTimer = null;
@@ -8277,12 +8461,15 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
       });
       document.getElementById('pfPanelPosts').classList.toggle('hidden', tab !== 'posts');
       document.getElementById('pfPanelInfo').classList.toggle('hidden', tab !== 'info');
+      const _tb = document.getElementById('pfTabs'); if (_tb) _tb.dataset.tab = tab;
     }
 
     function onProfileScroll() {
       const sc = document.getElementById('pfScroll');
       const t = document.getElementById('pfHeaderTitle');
-      if (sc && t) t.style.opacity = sc.scrollTop > 150 ? 1 : 0;
+      const h = document.getElementById('contactProfileHeader');
+      if (sc && t) t.style.opacity = sc.scrollTop > 130 ? 1 : 0;
+      if (sc && h) h.classList.toggle('scrolled', sc.scrollTop > 6);
     }
 
     function pfPostStamp(post) {
@@ -8380,6 +8567,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
 
       const reportLabel = document.getElementById('cpReportActionLabel');
       if (reportLabel) reportLabel.textContent = chat.isReported ? `${chat.name} telah dilaporkan` : `Laporkan ${chat.name}`;
+      try { pfSyncShared(); } catch (e) {}
     }
 
     function closeContactProfileModal() {
@@ -8525,65 +8713,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
       const body = document.getElementById('mediaGalleryBody');
       if (!body || !currentRoomChat) return;
 
-      if (tabKey === 'media') {
-        const items = [
-          { title: 'IMG_20261209_01.jpg', bg: 'linear-gradient(135deg,#2563EB,#60A5FA)', badge: 'Foto HD' },
-          { title: 'IMG_20261208_02.jpg', bg: 'linear-gradient(135deg,#0EA5E9,#38BDF8)', badge: 'Foto HD' },
-          { title: 'VID_ScreenRec_03.mp4', bg: 'linear-gradient(135deg,#4F46E5,#818CF8)', badge: '▶ 0:18' },
-          { title: 'IMG_Batam_04.jpg', bg: 'linear-gradient(135deg,#10B981,#34D399)', badge: 'Foto' },
-          { title: 'IMG_Sunset_05.jpg', bg: 'linear-gradient(135deg,#F59E0B,#FB7185)', badge: 'Foto' },
-          { title: 'VID_DemoUI_06.mp4', bg: 'linear-gradient(135deg,#1E293B,#3B82F6)', badge: '▶ 0:42' }
-        ];
-        body.innerHTML = `
-          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
-            ${items.map((it, idx) => `
-              <div onclick="openMediaPreviewItem('media', ${idx})" class="tactile" style="aspect-ratio:1/1; border-radius:14px; background:${it.bg}; color:#FFF; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:8px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,0.08);">
-                <span style="font-size:12px; font-weight:800;">${it.badge}</span>
-                <span style="font-size:10px; opacity:0.85; margin-top:4px; word-break:break-all;">${escapeHtml(it.title)}</span>
-              </div>
-            `).join('')}
-          </div>
-        `;
-      } else if (tabKey === 'links') {
-        const links = [
-          { title: 'GiChat Liquid Glass Design Spec', url: 'https://gichat.app/design/liquid-glass', time: 'Hari ini' },
-          { title: 'Dokumentasi Keamanan End-to-End 60-Digit', url: 'https://gichat.app/security/e2ee', time: 'Kemarin' },
-          { title: 'Lokasi Pertemuan Nagoya Batam', url: 'https://maps.google.com/?q=Nagoya+Batam', time: '5 Des 2026' }
-        ];
-        body.innerHTML = `
-          <div style="display:flex; flex-direction:column; gap:10px;">
-            ${links.map(lk => `
-              <div onclick="showToast('Membuka tautan: ${escapeJsAttr(lk.url)}')" class="tactile-row card-box" style="display:flex; align-items:center; gap:12px;">
-                <div style="width:40px; height:40px; border-radius:12px; background:var(--accent-blue-soft); color:var(--accent-blue); display:flex; align-items:center; justify-content:center; font-weight:800; flex-shrink:0;">🔗</div>
-                <div style="min-width:0; flex:1;">
-                  <div style="font-size:14px; font-weight:700; color:var(--text-strong); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(lk.title)}</div>
-                  <div style="font-size:12px; color:var(--accent-blue); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(lk.url)}</div>
-                </div>
-                <span style="font-size:11px; color:var(--text-muted);">${lk.time}</span>
-              </div>
-            `).join('')}
-          </div>
-        `;
-      } else {
-        const docs = [
-          { name: 'Laporan_8_Des_2026.pdf', meta: '1.4 MB • PDF Document', icon: 'PDF' },
-          { name: 'Kontrak_Kerja_GiChat.docx', meta: '420 KB • Word Document', icon: 'DOC' },
-          { name: 'Rekap_Absensi_Desember.xlsx', meta: '310 KB • Spreadsheet', icon: 'XLS' }
-        ];
-        body.innerHTML = `
-          <div style="display:flex; flex-direction:column; gap:10px;">
-            ${docs.map((dc, idx) => `
-              <div onclick="openMediaPreviewItem('docs', ${idx})" class="tactile-row card-box" style="display:flex; align-items:center; gap:12px;">
-                <div style="width:42px; height:42px; border-radius:12px; background:var(--bg-subtle); border:1px solid var(--border-light); color:var(--accent-blue); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; flex-shrink:0;">${dc.icon}</div>
-                <div style="min-width:0; flex:1;">
-                  <div style="font-size:14px; font-weight:700; color:var(--text-strong); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(dc.name)}</div>
-                  <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">${dc.meta}</div>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        `;
-      }
+      pfRenderGallery(tabKey, body);
     }
 
     function openMediaPreviewItem(kind, idx) {
@@ -8611,6 +8741,8 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
     }
 
     function closeMediaLightbox() {
+      const cv = document.getElementById('lightboxCanvas');
+      if (cv) { cv.querySelectorAll('video').forEach(v => { try { v.pause(); } catch (e) {} }); cv.style.padding = ''; cv.style.minHeight = ''; }
       document.getElementById('mediaLightboxModal').classList.add('hidden');
     }
 
@@ -16349,5 +16481,207 @@ setInterval(() => {
   if (postDocs.length) syncPosts();
 }, 60000);
 </script>
+<script id="gcProfileLive">
+/* ===== Info kontak realtime: hitungan media/tautan/dokumen nyata, status mengetik, sinkron kontrol ===== */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var tx = function (idn, en) { return document.documentElement.lang === 'en' ? en : idn; };
+  var URL_RE = /(?:https?:\/\/|www\.)[^\s<>"'`]+/gi;
+  var tick = null, last = {}, n = 0;
+
+  function isGone(m) {
+    return !m || m.deleted || m.kind === 'call' || String(m.text || '').indexOf('🚫 Pesan dihapus') === 0;
+  }
+
+  /* Kumpulkan isi bersama dari pesan obrolan yang sedang dibuka (terbaru dulu) */
+  function shared(chat) {
+    var msgs = (chat && chat.messages) || [], media = [], links = [], docs = [];
+    for (var i = msgs.length - 1; i >= 0; i--) {
+      var m = msgs[i];
+      if (isGone(m)) continue;
+      if ((m.kind === 'image' || m.kind === 'video') && m.url && !m.viewOnce) media.push(m);
+      else if (m.kind === 'file' && m.url) docs.push(m);
+      else if (m.text && (!m.kind || m.kind === 'text')) {
+        var f = String(m.text).match(URL_RE);
+        if (f) f.forEach(function (u) { links.push({ m: m, url: u.replace(/[.,;:!?)\]]+$/, '') }); });
+      }
+    }
+    return { media: media, links: links, docs: docs };
+  }
+  window.pfShared = shared;
+
+  function setCount(id, v) {
+    var el = $(id); if (!el) return;
+    var s = String(v);
+    if (el.textContent === s) return;
+    var had = el.dataset.init === '1';
+    el.textContent = s; el.dataset.init = '1';
+    if (had) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  }
+  window.pfSyncShared = function () {
+    var c = currentRoomChat; if (!c || profileSelfMode) return;
+    var S = shared(c);
+    setCount('cxCntMedia', S.media.length);
+    setCount('cxCntLinks', S.links.length);
+    setCount('cxCntDocs', S.docs.length);
+  };
+  window.pfTotalShared = function (c) { var S = shared(c); return S.media.length + S.links.length + S.docs.length; };
+
+  /* ---------- galeri ---------- */
+  function sigOf(S, tab) {
+    var arr = tab === 'media' ? S.media : tab === 'links' ? S.links : S.docs;
+    return tab + '|' + arr.map(function (x) { return (x.m ? x.m.id : x.id) + (x.url && x.m ? x.url : ''); }).join(',');
+  }
+  function empty(icon, idn, en) {
+    return '<div class="cx-gempty"><i>' + icon + '</i><div>' + tx(idn, en) + '</div></div>';
+  }
+  var IC_IMG = '<svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zM21 15l-5-5L5 21"/></svg>';
+  var IC_LNK = '<svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M10 13a5 5 0 007.07 0l2.83-2.83a5 5 0 00-7.07-7.07L11.5 4.43"/><path d="M14 11a5 5 0 00-7.07 0L4.1 13.83a5 5 0 007.07 7.07l1.33-1.33"/></svg>';
+  var IC_DOC = '<svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/></svg>';
+
+  window.pfRenderGallery = function (tab, body) {
+    var c = currentRoomChat; if (!c || !body) return;
+    var S = shared(c), esc = escapeHtml;
+    body.dataset.sig = sigOf(S, tab);
+    if (tab === 'media') {
+      if (!S.media.length) { body.innerHTML = empty(IC_IMG, 'Belum ada foto atau video di obrolan ini.', 'No photos or videos in this chat yet.'); return; }
+      body.innerHTML = '<div class="cx-grid">' + S.media.map(function (m) {
+        var inner = m.kind === 'video'
+          ? '<video src="' + esc(m.url) + '#t=0.1" preload="metadata" muted playsinline></video><span class="cx-gplay"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>'
+          : '<img src="' + esc(m.url) + '" alt="" loading="lazy">';
+        return '<button type="button" class="tactile cx-gtile" data-id="' + esc(m.id) + '" onclick="pfOpenMedia(this.dataset.id)">' + inner + '</button>';
+      }).join('') + '</div>';
+    } else if (tab === 'links') {
+      if (!S.links.length) { body.innerHTML = empty(IC_LNK, 'Belum ada tautan yang dibagikan.', 'No links shared yet.'); return; }
+      body.innerHTML = '<div class="cx-glist">' + S.links.map(function (l) {
+        var host = l.url.replace(/^https?:\/\//i, '').replace(/^www\./i, '').split(/[\/?#]/)[0];
+        return '<div class="tactile-row card-box cx-gitem" data-url="' + esc(l.url) + '" onclick="pfOpenLink(this.dataset.url)">' +
+          '<div class="cx-gic" style="background:var(--accent-blue-soft);color:var(--accent-blue);">🔗</div>' +
+          '<div class="cx-gt"><div class="cx-g1">' + esc(host) + '</div><div class="cx-g2 link">' + esc(l.url) + '</div></div>' +
+          '<span class="cx-gtime">' + esc(l.m.time || '') + '</span></div>';
+      }).join('') + '</div>';
+    } else {
+      if (!S.docs.length) { body.innerHTML = empty(IC_DOC, 'Belum ada dokumen yang dibagikan.', 'No documents shared yet.'); return; }
+      body.innerHTML = '<div class="cx-glist">' + S.docs.map(function (m) {
+        var nm = m.name || 'Berkas', ext = (nm.indexOf('.') > -1 ? nm.split('.').pop() : 'FILE').slice(0, 4).toUpperCase();
+        var col = typeof gcFileColor === 'function' ? gcFileColor(ext) : 'var(--accent-blue)';
+        var size = typeof gcFmtSize === 'function' ? gcFmtSize(m.size || 0) : '';
+        return '<div class="tactile-row card-box cx-gitem" data-id="' + esc(m.id) + '" onclick="gcDownload(this.dataset.id)">' +
+          '<div class="cx-gic" style="background:' + col + ';">' + esc(ext) + '</div>' +
+          '<div class="cx-gt"><div class="cx-g1">' + esc(nm) + '</div><div class="cx-g2">' + esc(size + (size ? ' • ' : '') + ext) + '</div></div>' +
+          '<span class="cx-gtime">' + esc(m.time || '') + '</span></div>';
+      }).join('') + '</div>';
+    }
+  };
+
+  window.pfOpenLink = function (u) {
+    if (!u) return;
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    try { window.open(u, '_blank', 'noopener'); } catch (e) {}
+  };
+  window.pfOpenMedia = function (id) {
+    var m = typeof gcFindMsg === 'function' ? gcFindMsg(id) : null; if (!m || !m.url) return;
+    if (m.kind !== 'video') { gcOpenViewer(id); return; }
+    var modal = $('mediaLightboxModal'), cv = $('lightboxCanvas'); if (!modal || !cv) return;
+    $('lightboxTitle').textContent = m.name || 'Video';
+    cv.style.background = '#000'; cv.style.padding = '0'; cv.style.minHeight = '0';
+    cv.innerHTML = '<video src="' + escapeHtml(m.url) + '" controls autoplay playsinline style="width:100%;max-height:60vh;border-radius:14px;"></video>';
+    $('lightboxMeta').textContent = tx('Video dari obrolan', 'Video from chat');
+    modal.classList.remove('hidden');
+  };
+
+  /* ---------- sinkron hero saat profil kontak berubah (foto, bio, nomor) ---------- */
+  function refreshHero(c) {
+    var ex = (contactExtraInfo || {})[c.id]; if (!ex) return;
+    var bio = ex.bio || '', bd = ex.bioDate ? 'Diperbarui ' + ex.bioDate : '';
+    var tb = $('cpBioText'), td = $('cpBioDate'), ph = $('cpPhone');
+    if (tb && tb.textContent !== bio) tb.textContent = bio;
+    if (td && td.textContent !== bd) td.textContent = bd;
+    if (td) td.classList.toggle('hidden', !bd);
+    if ($('pfAbout')) $('pfAbout').classList.toggle('hidden', !bio);
+    if (ph && ex.phone && ph.textContent !== ex.phone) ph.textContent = ex.phone;
+    var av = $('cpAvatarCircle'); if (!av) return;
+    var img = av.querySelector('img'), cur = img ? img.getAttribute('src') : '';
+    if ((c.photo || '') !== cur) {
+      if (c.photo) av.innerHTML = '<img src="' + escapeHtml(c.photo) + '" alt="" style="width:100%;height:100%;object-fit:cover;" />';
+      else if (!c.photo && img) av.textContent = c.avatarText === 'person' ? String(c.name || '?').slice(0, 1).toUpperCase() : c.avatarText;
+    }
+  }
+
+  /* ---------- status mengetik / online di profil ---------- */
+  function applyTyping() {
+    var c = currentRoomChat, st = $('cpStatusText'), m = $('contact-profile-modal');
+    if (!c || !st || !m || m.classList.contains('hidden') || profileSelfMode) return;
+    if (c._pfTyping) {
+      st.textContent = tx('sedang mengetik…', 'typing…');
+      st.style.color = 'var(--accent-blue)';
+      st.classList.remove('hidden'); st.classList.add('typing');
+    } else st.classList.remove('typing');
+  }
+  function restorePresence(c) {
+    var st = $('cpStatusText'); if (!st || !c) return;
+    st.classList.remove('typing');
+    if (typeof window.gcApplyPresence === 'function') { try { window.gcApplyPresence(); } catch (e) {} }
+    var t = st.textContent.trim();
+    if (t === 'sedang mengetik…' || t === 'typing…') {
+      var l = (typeof gcPresenceLabel === 'function' && !c.isGroup && !c.isBlocked)
+        ? gcPresenceLabel(c)
+        : { t: c.isBlocked ? 'Diblokir' : (c.isGroup ? 'Grup aktif' : ''), c: 'var(--accent-blue)' };
+      st.textContent = l.t; st.style.color = l.c; st.classList.toggle('hidden', !l.t);
+    }
+  }
+  function hook() {
+    if (typeof window.gcApplyPresence === 'function' && !window.gcApplyPresence.__pf) {
+      var o1 = window.gcApplyPresence;
+      var w1 = function () { var r = o1.apply(this, arguments); try { applyTyping(); } catch (e) {} return r; };
+      w1.__pf = 1; window.gcApplyPresence = w1;
+    }
+    if (typeof window.gcSetTyping === 'function' && !window.gcSetTyping.__pf) {
+      var o2 = window.gcSetTyping;
+      var w2 = function (chat, on) {
+        var r = o2.apply(this, arguments);
+        try {
+          if (chat) chat._pfTyping = !!on;
+          if (on) applyTyping(); else restorePresence(chat);
+        } catch (e) {}
+        return r;
+      };
+      w2.__pf = 1; window.gcSetTyping = w2;
+    }
+  }
+
+  /* ---------- detak realtime selama profil terbuka ---------- */
+  function onTick() {
+    var m = $('contact-profile-modal');
+    if (!m || m.classList.contains('hidden')) { clearInterval(tick); tick = null; return; }
+    var c = currentRoomChat; if (!c) return;
+    n++;
+    if (!profileSelfMode) {
+      var ex = (contactExtraInfo || {})[c.id] || {};
+      var csig = [c.isMuted, c.isFav, c.customSound, c.customWallpaper, c.disappearingDuration, c.isEncryptionVerified, c.isBlocked, c.isReported, c.name].join('|');
+      if (csig !== last.ctl) { last.ctl = csig; try { syncContactProfileControls(); } catch (e) {} }
+      var hsig = [c.photo || '', ex.bio || '', ex.bioDate || '', ex.phone || ''].join('|');
+      if (hsig !== last.hero) { last.hero = hsig; try { refreshHero(c); } catch (e) {} }
+      pfSyncShared();
+      var gm = $('mediaGalleryModal');
+      if (gm && !gm.classList.contains('hidden')) {
+        var body = $('mediaGalleryBody'), tab = currentMediaGalleryTab || 'media';
+        if (body && body.dataset.sig !== sigOf(shared(c), tab)) switchMediaGalleryTab(tab);
+      }
+      if (n % 10 === 0 && typeof window.gcApplyPresence === 'function') { try { window.gcApplyPresence(); } catch (e) {} }
+      var st = $('cpStatusText');
+      if (st) st.classList.toggle('live', !!c._pfTyping || st.textContent.trim() === 'online');
+    }
+  }
+  window.pfLiveStart = function () {
+    hook();
+    clearInterval(tick); last = {}; n = 0;
+    tick = setInterval(onTick, 1000);
+    setTimeout(onTick, 60);
+  };
+})();
+</script>
+
 </body>
 </html>
