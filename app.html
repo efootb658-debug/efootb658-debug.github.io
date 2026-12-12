@@ -5196,6 +5196,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
     <!-- ========================================================= -->
     <!-- LOGIN ENTRY: Welcome -> Daftar akun (Google / Nomor HP)    -->
     <!-- ========================================================= -->
+    <script>try{if(matchMedia("(prefers-color-scheme: dark)").matches&&window.gcChrome)gcChrome(true);}catch(e){}</script>
     <div id="glLogin">
       <!-- 1. Welcome -->
       <section id="glWelcome" class="gl-panel gl-active">
@@ -7546,6 +7547,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
       modal.style.setProperty('--ft-top0', 'rgba(' + (ftN >> 16) + ',' + ((ftN >> 8) & 255) + ',' + (ftN & 255) + ',0)');
       modal.classList.remove('cam-live');
       document.getElementById('ftAvatar').innerHTML = gcPhotoOr(targetName, escapeHtml(initials));
+      try { window.gcCallBgFt && window.gcCallBgFt(modal, contact); } catch (e) {}
       document.getElementById('callTargetName').textContent = targetName;
       const isVideo = typeLabel === 'Video Call';
       CALL.kind = isVideo ? 'Panggilan Video' : 'Panggilan Suara';
@@ -12962,7 +12964,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.add
 (function () {
   var $ = function (i) { return document.getElementById(i); };
   var PH = function (s) { return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="#fff"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>'; };
-  function col(c) { var v = c && (c.avatarText === 'person' ? (c.avatarColor || c.avatarBg) : c.avatarBg); return /^#[0-9a-fA-F]{6}$/.test(v || '') ? v : '#2563EB'; }
+  function col(c) { var v = c && (c.avatarText === 'person' ? (c.avatarColor || c.avatarBg) : c.avatarBg); if (window.gcCallColor && c) return window.gcCallColor(c); return /^#[0-9a-fA-F]{6}$/.test(v || '') ? v : '#2563EB'; }
   function ini(n, c) { return c && c.avatarText && c.avatarText !== 'person' ? c.avatarText : (n || '?').split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); }
   function av(c, n, s) { return '<div class="ion-av" style="width:' + s + 'px;height:' + s + 'px;background:' + col(c) + ';font-size:' + Math.round(s * .4) + 'px">' + gcPhotoOr(n, escapeHtml(ini(n, c))) + '</div>'; }
   function host(id, cls) { var e = $(id); if (!e) { e = document.createElement('div'); e.id = id; e.className = cls; $('appShell').appendChild(e); } return e; }
@@ -13007,6 +13009,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.add
   function callFull(chat) {
     var name = chat ? chat.name : 'Tidak dikenal', b = $('ionCallB'); if (b) b.classList.remove('show');
     var f = host('ionCallFull', 'ion-full');
+    try { window.gcCallBg && window.gcCallBg(f, chat); } catch (e) {}
     f.innerHTML = '<div class="ion-pulse">' + av(chat, name, 112) + '</div><h1>' + escapeHtml(name) + '</h1><p>GiChat audio…</p>' +
       '<div class="ion-row"><button class="ion-mini" data-a="later"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg></i>Ingatkan</button><button class="ion-mini" data-a="msg"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M12 3C6.5 3 2 6.6 2 11.1c0 2.4 1.3 4.5 3.3 6-.1 1.1-.6 2.3-1.5 3.3-.2.3 0 .7.4.7 1.9-.1 3.5-.8 4.6-1.5.9.2 1.9.3 3.2.3 5.5 0 10-3.6 10-8.1S17.500 3 12 3z"/></svg></i>Pesan</button></div>' +
       '<div class="ion-lr"><button class="ion-big" data-a="decline"><i class="ion-dec" style="background:#FF3B30">' + PH(34) + '</i>Tolak</button><button class="ion-big" data-a="accept"><i style="background:#34C759">' + PH(34) + '</i>Terima</button></div>';
@@ -15597,7 +15600,10 @@ function showIncoming(id, d) {
   ensureCallDom();
   incomingId = id; incomingData = d;
   const nm = d.callerName || 'Pengguna';
-  byId('gciAv').textContent = nm.slice(0, 1).toUpperCase();
+  { let _c = null; try { _c = gcCallChat(d.callerName, d.chatId); } catch (e) {}
+    const _av = byId('gciAv');
+    if (_c && _c.photo) { _av.innerHTML = '<img src="' + _c.photo + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">'; } else { _av.textContent = nm.slice(0, 1).toUpperCase(); }
+    try { window.gcCallBg && window.gcCallBg(byId('gcIncoming'), _c); } catch (e) {} }
   byId('gciName').textContent = nm;
   byId('gciSub').textContent = d.video ? 'Panggilan video masuk…' : 'Panggilan suara masuk…';
   byId('gcIncoming').classList.add('show');
@@ -17070,7 +17076,14 @@ window.renderRoomMessages = function () {
         var cms = post.querySelectorAll('.fd-cm');
         if (idx > -1 && cms[idx]) target = cms[idx];
       }
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      var sc = target.parentElement;
+      while (sc && sc !== document.body) { var oy = getComputedStyle(sc).overflowY; if ((oy === 'auto' || oy === 'scroll') && sc.scrollHeight > sc.clientHeight) break; sc = sc.parentElement; }
+      if (sc && sc !== document.body) {
+        var top = sc.scrollTop + target.getBoundingClientRect().top - sc.getBoundingClientRect().top - (sc.clientHeight - target.offsetHeight) / 2;
+        try { sc.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); } catch (e) { sc.scrollTop = Math.max(0, top); }
+      }
+      var shl = document.getElementById('appShell'); if (shl) shl.scrollTop = 0;
+      document.documentElement.scrollTop = 0; document.body.scrollTop = 0;
       target.classList.remove('gc-hl'); void target.offsetWidth; target.classList.add('gc-hl');
       setTimeout(function () { target.classList.remove('gc-hl'); }, 2000);
     }, 60);
@@ -17470,6 +17483,143 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
     return r;
   };
   window.updatePrivacySummaryUI();
+})();
+</script>
+<style id="gcCallPhotoCss">
+/* Latar panggilan: foto kontak di-blur ala iMessage/FaceTime; tanpa foto memakai warna kontak */
+.gc-cphoto{background:#0b0d12 !important;overflow:hidden;}
+.gc-cphoto::before{content:"";position:absolute;inset:-40px;z-index:0;background:var(--gc-cbg) center/cover no-repeat;filter:blur(38px) saturate(1.35) brightness(.72);transform:scale(1.15);}
+.gc-cphoto::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.30) 0%,rgba(0,0,0,.10) 42%,rgba(0,0,0,.50) 100%);}
+.gc-cphoto>*{position:relative;z-index:1;}
+.gc-ccol{background:linear-gradient(180deg,color-mix(in srgb,var(--gc-ccol) 62%,#000),color-mix(in srgb,var(--gc-ccol) 22%,#000)) !important;}
+#gcIncoming .gci-av{overflow:hidden;}
+#ftBgPhoto{position:absolute;inset:-40px;display:none;background-size:cover;background-position:center;background-repeat:no-repeat;filter:blur(38px) saturate(1.35) brightness(.72);transform:scale(1.15);}
+.ft-call.ft-photo #ftBgPhoto{display:block;}
+.ft-call.ft-photo .ft-bg-blob{display:none;}
+</style>
+<script id="gcCallPhotoJs">
+(function () {
+  function urlOf(p) { return 'url("' + String(p).replace(/"/g, '%22') + '")'; }
+  function parseCol(v) {
+    v = String(v || '').trim(); var m;
+    if ((m = v.match(/^#([0-9a-f]{6})$/i))) {
+      var n = parseInt(m[1], 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+      var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn, h = 0, sat = 0;
+      if (d) { sat = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; }
+      return { h: h, s: sat, l: l };
+    }
+    if ((m = v.match(/^hsla?\(\s*([\d.]+)[,\s]+([\d.]+)%[,\s]+([\d.]+)%/i))) return { h: +m[1], s: +m[2] / 100, l: +m[3] / 100 };
+    return null;
+  }
+  function toHex(o) {
+    var h = o.h, s = o.s, l = o.l, c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+    var f = function (v) { return ('0' + Math.round((v + m) * 255).toString(16)).slice(-2); };
+    return '#' + f(r) + f(g) + f(b);
+  }
+  /* warna avatar kontak (yang lebih pekat antara latar & warna inisial), dijaga tidak terlalu terang/pucat */
+  window.gcCallColor = function (chat) {
+    var a = parseCol(chat && chat.avatarColor), b = parseCol(chat && chat.avatarBg), c = a && b ? (a.l <= b.l ? a : b) : (a || b);
+    if (!c) return '#374151';
+    return toHex({ h: c.h, s: Math.max(c.s, .45), l: Math.min(c.l, .46) });
+  };
+  function colorOf(c) { return window.gcCallColor(c); }
+  window.gcCallBg = function (el, chat) {
+    if (!el) return;
+    el.classList.remove('gc-cphoto', 'gc-ccol');
+    if (chat && chat.photo) { el.style.setProperty('--gc-cbg', urlOf(chat.photo)); el.classList.add('gc-cphoto'); }
+    else if (chat) {
+      var hx = colorOf(chat); el.style.setProperty('--gc-ccol', hx); el.classList.add('gc-ccol');
+      var av = el.querySelector && el.querySelector('#gciAv'); if (av) av.style.background = hx;
+    }
+  };
+  window.gcCallBgFt = function (modal, chat) {
+    if (!modal) return;
+    var bg = modal.querySelector('.ft-bg'); if (!bg) return;
+    var ph = document.getElementById('ftBgPhoto');
+    if (!ph) { ph = document.createElement('div'); ph.id = 'ftBgPhoto'; bg.insertBefore(ph, bg.firstChild); }
+    if (chat && chat.photo) { ph.style.backgroundImage = urlOf(chat.photo); modal.classList.add('ft-photo'); }
+    else {
+      ph.style.backgroundImage = ''; modal.classList.remove('ft-photo');
+      if (chat && typeof ftShade === 'function') {
+        var col = colorOf(chat), top = ftShade(col, 0.78), n = parseInt(top.slice(1), 16);
+        modal.style.setProperty('--ft-c', col);
+        modal.style.setProperty('--ft-c2', ftShade(col, 0.45));
+        modal.style.setProperty('--ft-c3', ftShade(col, 0.16));
+        modal.style.setProperty('--ft-top', top);
+        modal.style.setProperty('--ft-top0', 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',0)');
+      }
+    }
+  };
+  /* pengaman: #appShell tidak boleh bergeser (penyebab footer/dock terangkat) */
+  var sh = document.getElementById('appShell');
+  if (sh) sh.addEventListener('scroll', function () { if (sh.scrollTop) sh.scrollTop = 0; if (sh.scrollLeft) sh.scrollLeft = 0; }, { passive: true });
+})();
+</script>
+<style id="gcLoginDark">
+/* Layar masuk mengikuti mode gelap sistem (tanpa JS, jadi langsung ikut tanpa jeda) */
+@media (prefers-color-scheme: dark){
+  #glLogin{background:radial-gradient(120% 60% at 50% -8%,rgba(59,130,246,.30) 0%,rgba(59,130,246,0) 60%),radial-gradient(90% 50% at 100% 105%,rgba(0,0,0,.40) 0%,rgba(0,0,0,0) 60%),#0B0F19;color:#F1F5F9;}
+  .gl-brand{color:#F8FAFC;}
+  .gl-brand b{color:#60A5FA;}
+  .gl-tag,.gl-sub{color:#94A3B8;}
+  .gl-legal,.gl-or{color:#64748B;}
+  .gl-or::before,.gl-or::after{background:#273244;}
+  .gl-btn-dark{background:#F8FAFC;color:#0F172A;box-shadow:0 12px 28px -12px rgba(0,0,0,.7);}
+  .gl-btn-light{background:#1A2233;color:#F1F5F9;border-color:#2C3850;box-shadow:0 6px 18px -10px rgba(0,0,0,.6);}
+  .gl-back{background:#1A2233;border-color:#2C3850;color:#F1F5F9;}
+  .gl-field{background:#111827;border-color:#2C3850;}
+  .gl-field:focus-within{background:#0F172A;border-color:#3B82F6;box-shadow:0 0 0 4px rgba(59,130,246,.28);}
+  .gl-field.gl-error{border-color:#F87171;box-shadow:0 0 0 4px rgba(248,113,113,.18);}
+  .gl-cc{color:#F1F5F9;border-right-color:#2C3850;}
+  .gl-input{color:#F1F5F9;}
+  .gl-input::placeholder{color:#64748B;}
+  .gl-msg{color:#F87171;}
+  .gl-link{color:#60A5FA;}
+  .gl-link[disabled]{color:#64748B;}
+  .gl-spin{border-color:rgba(255,255,255,.22);border-top-color:#F8FAFC;}
+  .gl-btn-dark .gl-spin{border-color:rgba(15,23,42,.2);border-top-color:#0F172A;}
+  .gl-btn-blue .gl-spin{border-color:rgba(255,255,255,.35);border-top-color:#FFFFFF;}
+  .gl-dev{border-color:#2C3850;color:#94A3B8;}
+  #fbAuth{background:radial-gradient(120% 60% at 50% -8%,rgba(59,130,246,.30) 0%,rgba(59,130,246,0) 60%),#0B0F19;color:#F1F5F9;}
+  #fbAuth h1{color:#F8FAFC;}
+  #fbAuth h1 b,#fbAuth button.alt{color:#60A5FA;}
+  #fbAuth p.sub{color:#94A3B8;}
+  #fbAuth input{background:#111827;border-color:#2C3850;color:#F1F5F9;}
+  #fbAuth input::placeholder{color:#64748B;}
+  #fbAuth .err{color:#F87171;}
+}
+</style>
+<script id="gcLoginDarkJs">
+/* Header/status bar saat layar masuk tampil selalu mengikuti tema sistem; setelah masuk kembali ke tema aplikasi. */
+(function () {
+  if (!window.matchMedia) return;
+  var mq = matchMedia('(prefers-color-scheme: dark)'), last = null;
+  function loginUp() {
+    var g = document.getElementById('glLogin'), a = document.getElementById('fbAuth');
+    var gv = g && !g.classList.contains('gl-gone') && !g.classList.contains('gl-leave');
+    var av = false;
+    try { av = a && !a.classList.contains('off') && getComputedStyle(a).visibility !== 'hidden'; } catch (e) {}
+    return !!(gv || av);
+  }
+  function sync(force) {
+    var key = loginUp() ? (mq.matches ? 'login-dark' : 'login-light') : 'app';
+    if (key === last && !force) return;
+    last = key;
+    try {
+      if (key === 'app') { if (typeof applyAppearanceToDOM === 'function') applyAppearanceToDOM(); }
+      else if (window.gcChrome) gcChrome(key === 'login-dark');
+    } catch (e) {}
+  }
+  var run = function () { sync(false); };
+  if (mq.addEventListener) mq.addEventListener('change', function () { sync(true); }); else if (mq.addListener) mq.addListener(function () { sync(true); });
+  var mo = new MutationObserver(run), opt = { attributes: true, attributeFilter: ['class', 'style'], subtree: true };
+  ['glLogin', 'fbAuth'].forEach(function (id) { var el = document.getElementById(id); if (el) mo.observe(el, opt); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) sync(true); });
+  window.addEventListener('pageshow', function () { sync(true); });
+  window.addEventListener('focus', function () { sync(true); });
+  setInterval(run, 1200);
+  sync(true);
 })();
 </script>
 </body>
