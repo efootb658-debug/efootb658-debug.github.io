@@ -4811,7 +4811,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
           <div class="ep-card">
             <div class="ep-row"><label for="editNameInput">Nama</label><input id="editNameInput" oninput="refreshEditPreviewInitials()" type="text" value="" autocomplete="off" /></div>
             <div class="ep-row"><label for="editUsernameInput">Username</label><input id="editUsernameInput" type="text" value="" autocomplete="off" autocapitalize="none" /></div>
-            <div class="ep-row"><label for="editPhoneInput">Nomor telepon</label><input id="editPhoneInput" type="tel" inputmode="tel" value="+62 812-3456-7890" autocomplete="off" /></div>
+            <div class="ep-row"><label for="editPhoneInput">Nomor telepon</label><input id="editPhoneInput" type="tel" inputmode="tel" value="" placeholder="Belum diisi" autocomplete="off" /></div>
             <div class="ep-row"><label for="editBioInput">Bio</label><input id="editBioInput" type="text" value="Tersedia" autocomplete="off" /></div>
           </div>
         </div>
@@ -5203,6 +5203,8 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
     <!-- ========================================================= -->
     <script>try{if(matchMedia("(prefers-color-scheme: dark)").matches&&window.gcChrome)gcChrome(true);}catch(e){}</script>
     <div id="glLogin">
+      <!-- Sudah login: lewati layar pembuka, dipasang sebelum sempat tergambar -->
+      <script>try{if(localStorage.getItem('gichat_session_v1'))document.getElementById('glLogin').classList.add('gl-leave','gl-gone');}catch(e){}</script>
       <!-- 1. Welcome -->
       <section id="glWelcome" class="gl-panel gl-active">
         <div class="gl-center">
@@ -8400,7 +8402,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
         phone = userPhone;
         bioDate = new Date().getDate() + ' ' + ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][new Date().getMonth()] + ' ' + new Date().getFullYear();
       } else {
-        const extra = contactExtraInfo[chat.id] || { phone: '+62 812-0000-000' + chat.id, bio: 'Tersedia di GiChat', bioDate: '9 Des 2026' };
+        const extra = contactExtraInfo[chat.id] || { phone: '', bio: 'Tersedia di GiChat', bioDate: '9 Des 2026' };
         name = chat.name;
         avCircle.style.background = chat.avatarBg;
         avCircle.style.color = chat.avatarColor;
@@ -9337,7 +9339,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
       });
     }
 
-    let userPhone = '+62 812-3456-7890';
+    let userPhone = '';
     let userUsername = '';
 
     function openEditProfileModal() {
@@ -9498,7 +9500,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
       const newNote = document.getElementById('editNoteInput').value.trim();
       const newBio = newNote; /* bio & catatan jadi satu */
       const newPhone = document.getElementById('editPhoneInput').value.trim();
-      if (newPhone.replace(/\D/g, '').length < 8) { showToast('Nomor telepon tidak valid'); return; }
+      if (newPhone && newPhone.replace(/\D/g, '').length < 8) { showToast('Nomor telepon tidak valid'); return; }
       const rawUser = document.getElementById('editUsernameInput').value.trim().replace(/\s+/g, '').replace(/^@+/, '');
       userPhone = newPhone;
       userUsername = '@' + (rawUser || newName.toLowerCase().replace(/[^a-z0-9_.]/g, '') || 'user');
@@ -12912,7 +12914,7 @@ setInterval(function(){if(window.__wiped)return;var cur=chatsData.map(function(c
 /* profil, feed, status tersimpan */
 var PRK='gichat_profile_v1',FK='gichat_feed_v1',SK='gichat_story_v1';
 function snapProfile(){var v=function(i){return document.getElementById(i).value;};return {n:document.getElementById('profileDisplayName').textContent,b:document.getElementById('profileBioText').textContent,o:document.getElementById('profileNoteText').textContent,p:userPhone,u:userUsername,ph:userProfilePhotoUrl,bg:userProfileAvatarBg};}
-try{var P=JSON.parse(g(PRK)||'null');if(P){document.getElementById('profileDisplayName').textContent=P.n;document.getElementById('profileBioText').textContent=P.b;document.getElementById('profileNoteText').textContent=P.o;userPhone=P.p;userUsername=P.u;userProfilePhotoUrl=P.ph;userProfileAvatarBg=P.bg;draftProfilePhotoUrl=P.ph;draftProfileAvatarBg=P.bg;syncAllProfileAvatars();}}catch(e){}
+try{var P=JSON.parse(g(PRK)||'null');if(P){document.getElementById('profileDisplayName').textContent=P.n;document.getElementById('profileBioText').textContent=P.b;document.getElementById('profileNoteText').textContent=P.o;userPhone=P.p==='+62 812-3456-7890'?'':P.p;userUsername=P.u;userProfilePhotoUrl=P.ph;userProfileAvatarBg=P.bg;draftProfilePhotoUrl=P.ph;draftProfileAvatarBg=P.bg;syncAllProfileAvatars();}}catch(e){}
 try{var F=JSON.parse(g(FK)||'null');if(Array.isArray(F)){F=F.filter(function(p){return p&&p.mine;});if(F.length)feedPosts.splice(0,feedPosts.length,...F);}}catch(e){}
 try{var S=JSON.parse(g(SK)||'null');if(S&&Date.now()-S.t<864e5){myStory=S.s;}}catch(e){}
 try{renderHomeFeedAndStories();}catch(e){}
@@ -14840,6 +14842,8 @@ html:has(#glLogin:not(.gl-leave):not(.gl-gone)) #fbAuth{visibility:hidden;opacit
       <div class="err" id="fbErr"></div>
       <button class="main" id="fbGo">Masuk</button>
       <button class="alt" id="fbSwap">Belum punya akun? Daftar</button>
+      <button class="alt" id="fbForgot">Lupa sandi?</button>
+      <button class="main" id="fbGoogle" style="background:#fff;color:#111827;border:1px solid #E5E7EB">Masuk dengan Google</button>
     </div>
   </div>
 </div>
@@ -14849,7 +14853,7 @@ if(e&&e.textContent==='Memuat...'){e.style.color='#EF4444';e.innerHTML='Tidak bi
 </script>
 <script type="module" id="fbModule">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, deleteUser, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, collection, query, where, orderBy, limit, onSnapshot, serverTimestamp, deleteField, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref as sref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
@@ -14878,6 +14882,22 @@ const say = m => { $('fbErr').textContent = m || ''; };
 const hhmm = d => String(d.getHours()).padStart(2, '0') + '.' + String(d.getMinutes()).padStart(2, '0');
 const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 
+let gUser = null;   /* akun Google baru yang belum punya profil */
+function gShow(on) {
+  ['fbEmail', 'fbPass', 'fbSwap', 'fbForgot', 'fbGoogle'].forEach(i => $(i).style.display = on ? 'none' : '');
+  if (on) { $('fbName').style.display = $('fbUser').style.display = ''; $('fbGo').textContent = 'Simpan & mulai'; }
+}
+$('fbGoogle').onclick = async () => {
+  say('');
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { if (!/popup-closed|cancelled-popup/.test(e.code || '')) say('Login Google gagal: ' + (e.code || e.message)); }
+};
+$('fbForgot').onclick = async () => {
+  const email = $('fbEmail').value.trim();
+  if (!email) return say('Isi email dulu, lalu ketuk Lupa sandi.');
+  try { await sendPasswordResetEmail(auth, email); say('Kalau email terdaftar, link reset dikirim. Cek juga folder spam.'); }
+  catch (e) { say(ERR[e.code] || 'Gagal: ' + (e.code || e.message)); }
+};
 function setMode(s) {
   signup = s;
   $('fbName').style.display = $('fbUser').style.display = s ? '' : 'none';
@@ -14892,7 +14912,17 @@ $('fbGo').onclick = async () => {
   if (busy) return; busy = true; $('fbGo').disabled = true; say('');
   const email = $('fbEmail').value.trim(), pass = $('fbPass').value;
   try {
-    if (!signup) {
+    if (gUser) {
+      const dn = $('fbName').value.trim(), un = $('fbUser').value.trim().toLowerCase();
+      if (!dn) throw { m: 'Nama tampilan wajib diisi.' };
+      if (!/^[a-z0-9_]{3,20}$/.test(un)) throw { m: 'Username 3-20 karakter: huruf kecil, angka, atau _.' };
+      const ref = doc(db, 'usernames', un), ada = await getDoc(ref);
+      if (ada.exists() && ada.data().uid !== gUser.uid) throw { m: 'Username sudah dipakai, pilih yang lain.' };
+      if (!ada.exists()) await setDoc(ref, { uid: gUser.uid });
+      await setDoc(doc(db, 'users', gUser.uid), { displayName: dn, username: un, createdAt: serverTimestamp() });
+      const u = gUser; gUser = null; gShow(false); setMode(false);
+      await start(u);
+    } else if (!signup) {
       await signInWithEmailAndPassword(auth, email, pass);
     } else {
       const dn = $('fbName').value.trim(), un = $('fbUser').value.trim().toLowerCase();
@@ -14917,12 +14947,19 @@ $('fbGo').onclick = async () => {
 
 onAuthStateChanged(auth, async u => {
   if (window.__fbSigningUp) return;
-  if (!u) { stop(); $('fbSub').textContent = 'Masuk untuk mulai mengobrol'; $('fbForm').style.display = ''; $('fbAuth').classList.remove('off'); return; }
+  if (!u) { gUser = null; gShow(false); setMode(false); stop(); $('fbSub').textContent = 'Masuk untuk mulai mengobrol'; $('fbForm').style.display = ''; $('fbAuth').classList.remove('off'); return; }
   await start(u);
 });
 
 async function start(u) {
   const snap = await getDoc(doc(db, 'users', u.uid)).catch(() => null);
+  if (snap && !snap.exists() && u.providerData.some(p => p.providerId === 'google.com')) {
+    gUser = u; gShow(true); say('');
+    $('fbName').value = (u.displayName || '').slice(0, 25);
+    $('fbSub').textContent = 'Satu langkah lagi: pilih username';
+    $('fbForm').style.display = ''; $('fbAuth').classList.remove('off');
+    return;
+  }
   if (!snap || !snap.exists()) { say('Profil tidak ditemukan. Daftar ulang dengan email lain.'); await signOut(auth); return; }
   stop();
   me = { uid: u.uid, ...snap.data() };
@@ -15230,7 +15267,7 @@ function watchPeer(c, uid) {
       }
     } catch (e) {}
     if (typeof d.pfBio === 'string') {
-      const ex = contactExtraInfo[c.id] || (contactExtraInfo[c.id] = { phone: '+62 812-0000-000' + c.id, bio: '', bioDate: '' });
+      const ex = contactExtraInfo[c.id] || (contactExtraInfo[c.id] = { phone: '', bio: '', bioDate: '' });
       ex.bio = d.pfBio;
       const t = d.pfUpdated && d.pfUpdated.toDate ? d.pfUpdated.toDate() : new Date();
       ex.bioDate = t.getDate() + ' ' + BLN[t.getMonth()] + ' ' + t.getFullYear();
@@ -16277,6 +16314,19 @@ async function onTap() {
 }
 document.addEventListener('pointerup', onTap, true);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) register(); });
+
+/* SEMENTARA: tampilkan catatan push dari sw.js saat app dibuka */
+async function lihatLog() {
+  if (document.hidden || !('caches' in window)) return;
+  try {
+    const r = await (await caches.open('gc-log')).match('/gc-log');
+    if (!r) return;
+    const d = await r.json();
+    setTimeout(() => { try { showToast('Push sampai: ' + d.terima + ', tampil: ' + d.tampil + (d.gagal ? ', gagal: ' + d.gagal : '')); } catch (e) {} }, 4000);
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', lihatLog);
+lihatLog();
 
 /* buka chat yang diketuk dari notifikasi */
 function openChat(chatId) {
@@ -18374,5 +18424,9 @@ window.gcGigiCloud = {
   window.addEventListener('scroll', function () { if (cur) q(); }, { passive: true });
 })();
 </script>
+<style id="gcLicin">
+/* HP sentuh: blur di tiap gelembung chat berat saat digulir, dimatikan */
+@media (hover:none){#chatRoomModal#chatRoomModal .gm-bubble{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}}
+</style>
 </body>
 </html>
