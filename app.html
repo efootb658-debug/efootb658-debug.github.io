@@ -43,7 +43,7 @@ document.documentElement.style.backgroundColor=c;})();</script>
   <!-- ===== DATA APLIKASI & DEVELOPER (ubah di sini, otomatis dipakai di Help Center & header) ===== -->
   <script id="gcAppConfig">
     window.GICHAT = {
-      version:   '0.0.3 Alpha',
+      version:   '0.0.4 Alpha',
       developer: 'Egi',
       email:     'regibarero@gmail.com',
       instagram: 'rgifly'
@@ -15459,7 +15459,7 @@ function watchMessages(c) {
   let first = true, dbgFull = false;
   unsubs.push(onSnapshot(query(collection(db, 'chats', c.fbId, 'messages'), orderBy('createdAt', 'desc'), limit(200)), s => {
     /* SEMENTARA: penanda versi baru aktif + chat yang sudah penuh 200 pesan */
-    if (s.size >= 200 && !dbgFull) { dbgFull = true; try { showToast('v0.0.3: ' + (c.name || 'chat') + ' penuh 200, tampil 200 TERBARU'); } catch (e) {} }
+    if (s.size >= 200 && !dbgFull) { dbgFull = true; try { showToast('v0.0.4: ' + (c.name || 'chat') + ' penuh 200, tampil 200 TERBARU'); } catch (e) {} }
     const prev = new Map(c.fbMsgs.map(x => [x.id, x]));
     const incoming = [];
     if (!first) s.docChanges().forEach(ch => {
@@ -16346,6 +16346,13 @@ function openChat(chatId) {
     if (n > 40) clearInterval(t);
   }, 300);
 }
+/* SEMENTARA (diagnosa notif): ringkasan push yang diterima service worker sejak app terakhir dibuka */
+try { if ('caches' in window) caches.open('gc-pushlog').then(c => c.match('log').then(r => r ? r.json() : null).then(a => {
+  if (!a || !a.length) return;
+  const rx = a.filter(x => x.k === 'rx').length, sh = a.filter(x => x.k === 'shown').length, er = a.filter(x => x.k === 'err');
+  setTimeout(() => { try { showToast('Push: masuk ' + rx + ', tampil ' + sh + (er.length ? ', GAGAL ' + er.length + ' (' + er[er.length - 1].m.slice(0, 40) + ')' : '')); } catch (e) {} }, 5000);
+  return c.delete('log');
+})).catch(() => {}); } catch (e) {}
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
   if (e.data && e.data.type === 'gc-open') { try { window.gcNotifTap && window.gcNotifTap(e.data.chatId); } catch (x) {} openChat(e.data.chatId); }
 });

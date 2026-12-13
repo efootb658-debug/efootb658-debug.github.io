@@ -1,5 +1,5 @@
 // Naikkan nomor VERSI setiap kali app.html diperbarui agar pengguna mendapat versi baru.
-const VERSI = 'gichat-v8';
+const VERSI = 'gichat-v10';
 const INTI = ['./', './app.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -7,7 +7,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k !== VERSI).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => k !== VERSI && k !== 'gc-pushlog').map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
@@ -25,12 +25,25 @@ self.addEventListener('fetch', e => {
 });
 
 /* ===== NOTIFIKASI ===== */
+/* SEMENTARA (diagnosa notif): catat tiap push yang MASUK ke HP dan tiap notif yang berhasil TAMPIL.
+   Dibaca app saat dibuka (toast "Push: masuk X, tampil Y"). */
+let rantai = Promise.resolve();
+const catat = (k, m) => rantai = rantai.then(async () => {
+  try {
+    const c = await caches.open('gc-pushlog'), r = await c.match('log'), a = r ? await r.json() : [];
+    a.push({ t: Date.now(), k, m: m || '' });
+    await c.put('log', new Response(JSON.stringify(a.slice(-40))));
+  } catch (x) {}
+});
 self.addEventListener('push', e => {
   let d = {};
-  try { d = e.data.json().data || {}; } catch (x) {}
+  /* terima bentuk payload apa pun dari worker: {data:{...}}, {notification:{...}} atau langsung {title,body} */
+  try { const j = e.data.json() || {}; d = Object.assign({}, j, j.notification || {}, j.data || {}); } catch (x) {}
   const ios = /iPhone|iPad/.test(self.navigator.userAgent);
   const opsi = { body: d.body || 'Pesan baru', icon: 'icons/icon-192.png', data: { chatId: d.chatId || '' } };
-  const tampil = () => self.registration.showNotification(d.title || 'GiChat', opsi);
+  catat('rx');
+  const tampil = () => self.registration.showNotification(d.title || 'GiChat', opsi)
+    .then(() => catat('shown'), err => { catat('err', String(err && err.message || err)); throw err; });
   // iPhone: tampilkan LANGSUNG tanpa menunggu apa pun, dan tanpa tag
   if (ios) { e.waitUntil(tampil()); return; }
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
