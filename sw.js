@@ -1,5 +1,5 @@
 // Naikkan nomor VERSI setiap kali app.html diperbarui agar pengguna mendapat versi baru.
-const VERSI = 'gichat-v7';
+const VERSI = 'gichat-v8';
 const INTI = ['./', './app.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -28,16 +28,15 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data.json().data || {}; } catch (x) {}
+  const ios = /iPhone|iPad/.test(self.navigator.userAgent);
+  const opsi = { body: d.body || 'Pesan baru', icon: 'icons/icon-192.png', data: { chatId: d.chatId || '' } };
+  const tampil = () => self.registration.showNotification(d.title || 'GiChat', opsi);
+  // iPhone: tampilkan LANGSUNG tanpa menunggu apa pun, dan tanpa tag
+  if (ios) { e.waitUntil(tampil()); return; }
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
-    // iPhone wajib menampilkan notifikasi untuk setiap push; platform lain dilewati kalau app sedang dilihat
-    const ios = /iPhone|iPad/.test(self.navigator.userAgent);
-    if (!ios && ws.some(w => w.visibilityState === 'visible')) return;
-    return self.registration.showNotification(d.title || 'GiChat', {
-      body: d.body || 'Pesan baru', icon: 'icons/icon-192.png',
-      data: { chatId: d.chatId || '' },
-      // iPhone: tanpa tag, supaya tiap pesan jadi notifikasi baru dan tetap berbunyi
-      ...(ios ? {} : { tag: d.chatId || 'gichat', renotify: true })
-    });
+    if (ws.some(w => w.visibilityState === 'visible')) return;
+    Object.assign(opsi, { tag: d.chatId || 'gichat', renotify: true });
+    return tampil();
   }));
 });
 self.addEventListener('notificationclick', e => {
