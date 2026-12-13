@@ -11514,7 +11514,7 @@ async function gcSaveNow() {
   try {
     const live = new Set();
     const newBlobs = [];
-    const snapshot = chatsData.map(c => {
+    const snapshot = chatsData.filter(c => !c.isAI).map(c => {
       const msgs = c.messages.map(m => {
         if (m.kind && m.id) {
           live.add(m.id);
@@ -11552,12 +11552,14 @@ async function gcRestore() {
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
     const tx = GCDB.db.transaction(['chats', 'blobs'], 'readonly');
     const cs = tx.objectStore('chats'), bs = tx.objectStore('blobs');
-    const records = await Promise.all(chatsData.map(c => gcReq(cs.get(String(c.id)))));
+    const snapChats = chatsData.slice();
+    const records = await Promise.all(snapChats.map(c => gcReq(cs.get(String(c.id)))));
     const blobMap = new Map();
     const keys = await gcReq(bs.getAllKeys());
     const vals = await Promise.all(keys.map(k => gcReq(bs.get(k))));
     keys.forEach((k, i) => blobMap.set(k, vals[i]));
-    chatsData.forEach((c, i) => {
+    snapChats.forEach((c, i) => {
+      if (c.isAI) return;
       const r = records[i];
       if (!r || !Array.isArray(r.messages)) return;
       c.messages = r.messages.map(m => {
@@ -14909,6 +14911,7 @@ async function start(u) {
   if (!snap || !snap.exists()) { say('Profil tidak ditemukan. Daftar ulang dengan email lain.'); await signOut(auth); return; }
   stop();
   me = { uid: u.uid, ...snap.data() };
+  window.__gcUid = u.uid;
   names.set(u.uid, me.displayName);
   applyIdentity();
   chatsData.length = 0; byFb.clear();
@@ -15005,7 +15008,7 @@ function syncMyProfile(uid) {
 function stop() {
   try { stopPresence(); } catch (e) {}
   try { if (gcCall) endReal(null, false); hideIncoming(); } catch (e) {}
-  unsubs.forEach(f => f()); unsubs = []; me = null;
+  unsubs.forEach(f => f()); unsubs = []; me = null; window.__gcUid = null;
   if (typeof chatsData !== 'undefined') { chatsData.length = 0; byFb.clear(); try { renderChatList(); } catch (e) {} }
 }
 
@@ -17810,29 +17813,167 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
 <script id="gcGigiAi">
 /* ===== Gigi AI — kontak AI terverifikasi (mode hemat) ===== */
 (function () {
-  /* Isi dengan alamat Cloudflare Worker (lihat gigi-worker.js). Bisa juga lewat window.GIGI_ENDPOINT atau localStorage 'gichat_gigi_endpoint'. */
+  /* Alamat Cloudflare Worker (lihat gigi-worker.js). Bisa juga lewat window.GIGI_ENDPOINT atau localStorage 'gichat_gigi_endpoint'. */
   var GIGI_ENDPOINT = 'https://gigi-ai.regibarero.workers.dev';
   var GIGI_PHOTO = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiI+PHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIGZpbGw9IiMyNTYzRUIiLz48Y2lyY2xlIGN4PSIxMjgiIGN5PSIxMjgiIHI9IjExMiIgZmlsbD0iIzNCODJGNiIvPjxjaXJjbGUgY3g9IjEyOCIgY3k9IjEyOCIgcj0iOTIiIGZpbGw9IiM2MEE1RkEiIG9wYWNpdHk9Ii41NSIvPjxnIGZpbGw9IiNGRkZGRkYiPjxwYXRoIGQ9Ik01MiA1MmwzLjUgOSA5IDMuNS05IDMuNS0zLjUgOS0zLjUtOS05LTMuNSA5LTMuNXoiLz48cGF0aCBkPSJNMjA4IDg0bDIuNiA2LjQgNi40IDIuNi02LjQgMi42LTIuNiA2LjQtMi42LTYuNC02LjQtMi42IDYuNC0yLjZ6Ii8+PHBhdGggZD0iTTE5NCAxOTZsMi4yIDUuMyA1LjMgMi4yLTUuMyAyLjItMi4yIDUuMy0yLjItNS4zLTUuMy0yLjIgNS4zLTIuMnoiLz48Y2lyY2xlIGN4PSI0NCIgY3k9IjE3NiIgcj0iNCIgb3BhY2l0eT0iLjgiLz48L2c+PGVsbGlwc2UgY3g9IjEyOCIgY3k9IjIyMiIgcng9IjQ2IiByeT0iNyIgZmlsbD0iIzFENEVEOCIgb3BhY2l0eT0iLjM1Ii8+PGxpbmUgeDE9IjEyOCIgeTE9IjcyIiB4Mj0iMTI4IiB5Mj0iNDQiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxMjgiIGN5PSIzOCIgcj0iOSIgZmlsbD0iI0JGREJGRSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjQiLz48cGF0aCBkPSJNNzggOTRDNzggNjYgMTA0IDU4IDEyOCA3MkMxNTIgNTggMTc4IDY2IDE3OCA5NEMxNzggMTIwIDE2OCAxMzQgMTY2IDE2MkMxNjQgMTkwIDE1OCAyMDYgMTQ2IDIwNkMxMzQgMjA2IDEzNCAxNzIgMTI4IDE3MkMxMjIgMTcyIDEyMiAyMDYgMTEwIDIwNkM5OCAyMDYgOTIgMTkwIDkwIDE2MkM4OCAxMzQgNzggMTIwIDc4IDk0WiIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjREJFQUZFIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNOTIgOTBDOTIgNzggMTAwIDcyIDExMCA3MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjREJFQUZFIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxlbGxpcHNlIGN4PSIxMDgiIGN5PSIxMTQiIHJ4PSI3LjUiIHJ5PSIxMCIgZmlsbD0iIzBGMTcyQSIvPjxlbGxpcHNlIGN4PSIxNDgiIGN5PSIxMTQiIHJ4PSI3LjUiIHJ5PSIxMCIgZmlsbD0iIzBGMTcyQSIvPjxjaXJjbGUgY3g9IjExMSIgY3k9IjExMCIgcj0iMyIgZmlsbD0iI0ZGRkZGRiIvPjxjaXJjbGUgY3g9IjE1MSIgY3k9IjExMCIgcj0iMyIgZmlsbD0iI0ZGRkZGRiIvPjxlbGxpcHNlIGN4PSI5NCIgY3k9IjEzNCIgcng9IjkiIHJ5PSI2IiBmaWxsPSIjOTNDNUZEIiBvcGFjaXR5PSIuNzUiLz48ZWxsaXBzZSBjeD0iMTYyIiBjeT0iMTM0IiByeD0iOSIgcnk9IjYiIGZpbGw9IiM5M0M1RkQiIG9wYWNpdHk9Ii43NSIvPjxwYXRoIGQ9Ik0xMTYgMTM0UTEyOCAxNDggMTQwIDEzNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMEYxNzJBIiBzdHJva2Utd2lkdGg9IjQuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+';
-  var DAILY_LIMIT = 40, CTX = 8, TIMEOUT = 20000, ID = 8800001;
+  var DAILY_LIMIT = 40, CTX = 8, TIMEOUT = 20000, ID = 8800001, KEEP = 120;
   var endpoint = function () { return window.GIGI_ENDPOINT || GIGI_ENDPOINT || (function () { try { return localStorage.getItem('gichat_gigi_endpoint') || ''; } catch (e) { return ''; } })(); };
-  var BADGE = '<svg class="gc-vf" width="16" height="16" viewBox="0 0 24 24" role="img" aria-label="Terverifikasi" style="flex-shrink:0;min-width:16px;display:inline-block;vertical-align:-3px;margin-left:4px"><path fill="#1D9BF0" d="M12.0 0.9L12.6 1.0L13.1 1.2L13.6 1.6L14.1 2.0L14.6 2.4L15.0 2.8L15.4 3.1L15.9 3.3L16.4 3.4L17.0 3.4L17.6 3.4L18.2 3.5L18.8 3.6L19.4 3.8L19.8 4.2L20.2 4.6L20.4 5.2L20.5 5.8L20.6 6.4L20.6 7.0L20.6 7.6L20.7 8.1L20.9 8.6L21.2 9.0L21.6 9.4L22.0 9.9L22.4 10.4L22.8 10.9L23.0 11.4L23.1 12.0L23.0 12.6L22.8 13.1L22.4 13.6L22.0 14.1L21.6 14.6L21.2 15.0L20.9 15.4L20.7 15.9L20.6 16.4L20.6 17.0L20.6 17.6L20.5 18.2L20.4 18.8L20.2 19.4L19.8 19.8L19.4 20.2L18.8 20.4L18.2 20.5L17.6 20.6L17.0 20.6L16.4 20.6L15.9 20.7L15.4 20.9L15.0 21.2L14.6 21.6L14.1 22.0L13.6 22.4L13.1 22.8L12.6 23.0L12.0 23.1L11.4 23.0L10.9 22.8L10.4 22.4L9.9 22.0L9.4 21.6L9.0 21.2L8.6 20.9L8.1 20.7L7.6 20.6L7.0 20.6L6.4 20.6L5.8 20.5L5.2 20.4L4.6 20.2L4.2 19.8L3.8 19.4L3.6 18.8L3.5 18.2L3.4 17.6L3.4 17.0L3.4 16.4L3.3 15.9L3.1 15.4L2.8 15.0L2.4 14.6L2.0 14.1L1.6 13.6L1.2 13.1L1.0 12.6L0.9 12.0L1.0 11.4L1.2 10.9L1.6 10.4L2.0 9.9L2.4 9.4L2.8 9.0L3.1 8.6L3.3 8.1L3.4 7.6L3.4 7.0L3.4 6.4L3.5 5.8L3.6 5.2L3.8 4.6L4.2 4.2L4.6 3.8L5.2 3.6L5.8 3.5L6.4 3.4L7.0 3.4L7.6 3.4L8.1 3.3L8.6 3.1L9.0 2.8L9.4 2.4L9.9 2.0L10.4 1.6L10.9 1.2L11.4 1.0Z"/><path d="M7.4 12.3l3.1 3.1 6.2-6.5" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var BADGE = '<svg class="gc-vf" width="16" height="16" viewBox="0 0 24 24" role="img" aria-label="Terverifikasi" style="flex-shrink:0;min-width:16px;display:inline-block;vertical-align:-3px;margin-left:4px"><path fill="#2563EB" d="M12.0 0.9L12.6 1.0L13.1 1.2L13.6 1.6L14.1 2.0L14.6 2.4L15.0 2.8L15.4 3.1L15.9 3.3L16.4 3.4L17.0 3.4L17.6 3.4L18.2 3.5L18.8 3.6L19.4 3.8L19.8 4.2L20.2 4.6L20.4 5.2L20.5 5.8L20.6 6.4L20.6 7.0L20.6 7.6L20.7 8.1L20.9 8.6L21.2 9.0L21.6 9.4L22.0 9.9L22.4 10.4L22.8 10.9L23.0 11.4L23.1 12.0L23.0 12.6L22.8 13.1L22.4 13.6L22.0 14.1L21.6 14.6L21.2 15.0L20.9 15.4L20.7 15.9L20.6 16.4L20.6 17.0L20.6 17.6L20.5 18.2L20.4 18.8L20.2 19.4L19.8 19.8L19.4 20.2L18.8 20.4L18.2 20.5L17.6 20.6L17.0 20.6L16.4 20.6L15.9 20.7L15.4 20.9L15.0 21.2L14.6 21.6L14.1 22.0L13.6 22.4L13.1 22.8L12.6 23.0L12.0 23.1L11.4 23.0L10.9 22.8L10.4 22.4L9.9 22.0L9.4 21.6L9.0 21.2L8.6 20.9L8.1 20.7L7.6 20.6L7.0 20.6L6.4 20.6L5.8 20.5L5.2 20.4L4.6 20.2L4.2 19.8L3.8 19.4L3.6 18.8L3.5 18.2L3.4 17.6L3.4 17.0L3.4 16.4L3.3 15.9L3.1 15.4L2.8 15.0L2.4 14.6L2.0 14.1L1.6 13.6L1.2 13.1L1.0 12.6L0.9 12.0L1.0 11.4L1.2 10.9L1.6 10.4L2.0 9.9L2.4 9.4L2.8 9.0L3.1 8.6L3.3 8.1L3.4 7.6L3.4 7.0L3.4 6.4L3.5 5.8L3.6 5.2L3.8 4.6L4.2 4.2L4.6 3.8L5.2 3.6L5.8 3.5L6.4 3.4L7.0 3.4L7.6 3.4L8.1 3.3L8.6 3.1L9.0 2.8L9.4 2.4L9.9 2.0L10.4 1.6L10.9 1.2L11.4 1.0Z"/><path d="M7.4 12.3l3.1 3.1 6.2-6.5" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var GREETING = 'Halo! Aku Gigi AI ✨ Mau ngobrol apa nih? Santai aja, tanya apa pun boleh.';
+
+  /* ---------- riwayat chat: disimpan per akun di perangkat ini (kunci diawali gichat_ agar ikut terhapus saat "Hapus akun") ---------- */
+  var gigiChat = null, gigiScope = '', gigiRemoved = false, lastSaved = '', saveT = null;
+  var cloud = { ready: '', last: '', off: false, pend: null };   /* sinkron realtime antar perangkat */
+  function scope() { return window.__gcUid || 'guest'; }
+  function skey(sc) { return 'gichat_gigi_h_' + sc; }
+  function loadRec(sc) {
+    try {
+      var o = JSON.parse(localStorage.getItem(skey(sc)) || 'null');
+      if (!o || !Array.isArray(o.m)) return null;
+      var m = o.m.filter(function (x) { return x && (x.from === 'me' || x.from === 'them') && typeof x.text === 'string' && typeof x.ts === 'number'; });
+      return { m: m, t: Number(o.t) || 0, u: Number(o.u) || 0 };
+    } catch (e) { return null; }
+  }
+  function cleanMsg(m) {
+    var o = {};
+    Object.keys(m).forEach(function (k) {
+      if (k === 'url' || k === 'blob') return;
+      var v = m[k], t = typeof v;
+      if (v == null || t === 'string' || t === 'number' || t === 'boolean') o[k] = v;
+      else if (t === 'object') { try { o[k] = JSON.parse(JSON.stringify(v)); } catch (e) {} }
+    });
+    return o;
+  }
+  function writeRec(sc, rec) {
+    var str = JSON.stringify(rec);
+    try { localStorage.setItem(skey(sc), str); return str; }
+    catch (e) {
+      try { rec.m = rec.m.slice(-30); str = JSON.stringify(rec); localStorage.setItem(skey(sc), str); return str; } catch (e2) { return null; }
+    }
+  }
+  function saveNow() {
+    clearTimeout(saveT); saveT = null;
+    var c = gigiChat; if (!c || gigiRemoved || !gigiScope) return;
+    var msgs = c.messages.filter(function (m) { return m && !m.kind && typeof m.text === 'string' && (m.from === 'me' || m.from === 'them') && typeof m.ts === 'number'; }).slice(-KEEP).map(cleanMsg);
+    var str = JSON.stringify({ v: 1, t: c.lastTs || 0, u: c.unread || 0, m: msgs });
+    if (str === lastSaved) return;
+    var done = writeRec(gigiScope, { v: 1, t: c.lastTs || 0, u: c.unread || 0, m: msgs });
+    if (done) lastSaved = str;
+    try { cloudPush(c.lastTs || 0, msgs); } catch (e) {}
+  }
+  function saveSoon() { if (!saveT) saveT = setTimeout(saveNow, 400); }
+  window.addEventListener('pagehide', saveNow);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveNow(); });
+  /* balasan yang datang saat akun sudah berganti: simpan ke riwayat akun asalnya, tidak ditampilkan */
+  function appendStore(sc, msg) {
+    var rec = loadRec(sc) || { m: [], t: 0, u: 0 };
+    rec.m.push(msg); rec.t = msg.ts; rec.u = (rec.u || 0) + 1; rec.m = rec.m.slice(-KEEP);
+    writeRec(sc, { v: 1, t: rec.t, u: rec.u, m: rec.m.map(cleanMsg) });
+  }
+
+  /* ---------- sinkron realtime antar perangkat ----------
+     Riwayat disimpan di Firestore pada users/{uid}.gigiHist (JSON: {v,t,m,x?}) dan didengarkan lewat onSnapshot,
+     jadi pesan Gigi muncul di semua perangkat akun yang sama. localStorage tetap jadi cache cepat / cadangan offline.
+     Penggabungan memakai gabungan pesan (kunci: pengirim + waktu + teks), jadi dua perangkat tidak saling menimpa. */
+  function msgKey(m) { return m.from + '|' + m.ts + '|' + m.text; }
+  function validMsg(m) { return m && !m.kind && (m.from === 'me' || m.from === 'them') && typeof m.text === 'string' && typeof m.ts === 'number'; }
+  function sigOf(list) { return list.map(msgKey).join('\n'); }
+  function mergeMsgs(a, b) {
+    var seen = {}, out = [];
+    a.concat(b).forEach(function (m) { if (!validMsg(m)) return; var k = msgKey(m); if (seen[k]) return; seen[k] = 1; out.push(m); });
+    out.sort(function (x, y) { return x.ts - y.ts; });
+    return out.slice(-KEEP);
+  }
+  function cloudPush(t, msgs, extra) {
+    if (!window.gcGigiCloud || cloud.off || !gigiScope || cloud.ready !== gigiScope) return;
+    var rec = { v: 1, t: t || 0, m: msgs.map(cleanMsg) };
+    if (extra) Object.keys(extra).forEach(function (k) { rec[k] = extra[k]; });
+    var sig = extra ? 'x' + (extra.t || 0) : sigOf(msgs);
+    if (sig === cloud.last) return;
+    var prev = cloud.last; cloud.last = sig;
+    var sc = gigiScope, str = JSON.stringify(rec);
+    if (str.length > 900000) { rec.m = rec.m.slice(-40); str = JSON.stringify(rec); }
+    window.gcGigiCloud.save(sc, str).catch(function (e) { if (cloud.last === sig) cloud.last = prev; console.warn('[Gigi] gagal sinkron', e && (e.code || e.message)); });
+  }
+  /* dipanggil modul Firestore setiap ada perubahan dari server */
+  window.gcGigiRemote = function (uid, str, first, err) {
+    var o = cloud.pend;
+    cloud.pend = { uid: uid, str: str, first: !!first || !!(o && o.uid === uid && o.first), err: !!err };
+    try { applyRemote(); } catch (e) { console.warn('[Gigi] sinkron', e); }
+  };
+  function applyRemote(noRender) {
+    var p = cloud.pend; if (!p) return;
+    if (p.uid !== scope()) return;                         /* tunggu sampai akun di app ini sama (login belum selesai) */
+    if (gigiRemoved) { cloud.pend = null; return; }
+    var c = gigiChat || ensureChat();
+    if (!c || gigiScope !== p.uid) return;
+    cloud.pend = null;
+    if (p.err) { cloud.off = true; return; }               /* Firestore menolak: tetap jalan dengan penyimpanan lokal */
+    var rem = null;
+    if (p.str) { try { var o = JSON.parse(p.str); if (o && Array.isArray(o.m)) rem = { m: o.m.filter(validMsg), t: Number(o.t) || 0, x: !!o.x }; } catch (e) {} }
+    var cut = rem && rem.x ? rem.t : 0;                    /* penanda hapus riwayat dari perangkat lain */
+    var local = c.messages.filter(validMsg).filter(function (m) { return m.ts > cut; });
+    var onlyGreet = local.length === 1 && local[0].from === 'them' && local[0].text === GREETING;
+    var remMsgs = rem && !rem.x ? rem.m : [];
+    var merged = remMsgs.length ? (onlyGreet ? remMsgs.slice(-KEEP) : mergeMsgs(local, remMsgs)) : local;
+    if (!merged.length) merged = [{ from: 'them', text: GREETING, time: typeof gcNow === 'function' ? gcNow() : '', ts: Date.now() }];
+    var oldSig = sigOf(c.messages.filter(validMsg)), newSig = sigOf(merged), changed = oldSig !== newSig;
+    cloud.ready = p.uid;
+    cloud.last = rem ? (rem.x ? 'x' + rem.t : sigOf(rem.m)) : '';
+    if (changed) {
+      var oldKeys = {}; c.messages.forEach(function (m) { if (validMsg(m)) oldKeys[msgKey(m)] = 1; });
+      var fresh = merged.filter(function (m) { return !oldKeys[msgKey(m)] && m.from === 'them'; }).length;
+      var extras = c.messages.filter(function (m) { return m && m.kind; });
+      c.messages.splice(0, c.messages.length); merged.concat(extras).forEach(function (m) { c.messages.push(m); });
+      var last = merged[merged.length - 1];
+      c.lastMsg = last.text; c.time = last.time || c.time; c.type = last.from === 'me' ? 'you_text' : 'text'; c.lastTs = last.ts;
+      var open = false; try { open = currentRoomChat === c && !document.getElementById('chatRoomModal').classList.contains('hidden'); } catch (e) {}
+      if (open) c.unread = 0; else if (onlyGreet && !p.first) c.unread = c.unread || 0; else if (onlyGreet) c.unread = 0; else c.unread = Math.min(99, (c.unread || 0) + fresh);
+      lastSaved = '';
+      if (open) { try { renderRoomMessages(); } catch (e) {} }
+      saveNow();
+      if (!noRender) { try { renderChatList(); } catch (e) {} }
+    }
+    /* kalau hasil gabungan berbeda dengan isi server (mis. riwayat lama di perangkat ini), kirim balik */
+    if (newSig !== cloud.last) cloudPush(merged[merged.length - 1].ts, merged);
+  }
 
   /* ---------- buat kontak ---------- */
-  var gigiChat = null, gigiRemoved = false;
+  function touch(chat, ts) { chat.lastTs = ts || Date.now(); saveSoon(); }
+  /* taruh Gigi sesuai pesan terakhirnya (seperti chat lain), tanpa mengubah urutan chat lain */
+  function placeGigi() {
+    var g = chatsData.find(function (x) { return x.id === ID; }); if (!g) return;
+    var t = g.lastTs || 0, rest = chatsData.filter(function (x) { return x !== g; }), j = 0;
+    while (j < rest.length && (rest[j].lastTs || 0) > t) j++;
+    var i = chatsData.indexOf(g);
+    if (i !== j) { chatsData.splice(i, 1); chatsData.splice(j, 0, g); }
+  }
   function gigiInfo() { try { contactExtraInfo[ID] = { phone: '', bio: 'Asisten AI GiChat · mode hemat', bioDate: '13 Des 2026' }; } catch (e) {} }
+  function buildChat(sc) {
+    var rec = loadRec(sc), isNew = !rec, now = typeof gcNow === 'function' ? gcNow() : '';
+    var msgs = rec && rec.m.length ? rec.m : [{ from: 'them', text: GREETING, time: now, ts: Date.now() }];
+    var last = msgs[msgs.length - 1], hasHist = !!(rec && rec.m.length);
+    var c = { id: ID, name: 'Gigi AI', firstName: 'Gigi', lastName: 'AI', isCustom: true, isAI: true, _sc: sc,
+      lastMsg: last.text, time: last.time || now, unread: isNew ? 1 : (hasHist ? Math.max(0, Math.min(rec.u, 99)) : 0),
+      avatarBg: 'linear-gradient(135deg,#2563EB,#7C3AED)', avatarColor: '#FFFFFF', avatarText: 'G', photo: GIGI_PHOTO, hasRing: false, isGroup: false,
+      isFav: false, isArchived: false, isLocked: false, isMuted: false, isPinned: false,
+      lastTs: isNew ? Date.now() : ((rec && rec.t) || last.ts), type: last.from === 'me' ? 'you_text' : 'text', messages: msgs };
+    return c;
+  }
   function ensureChat() {
+    var sc = scope();
+    if (gigiChat && gigiScope !== sc) {                 /* akun berganti (login / logout) */
+      saveNow();
+      var oi = chatsData.indexOf(gigiChat); if (oi > -1) chatsData.splice(oi, 1);
+      gigiChat = null; gigiRemoved = false; lastSaved = ''; cloud.ready = ''; cloud.last = ''; cloud.off = false;
+    }
     var c = chatsData.find(function (x) { return x.id === ID; });
-    if (c) { gigiChat = c; return c; }
+    if (c) { gigiChat = c; if (!gigiScope) gigiScope = c._sc || sc; return c; }
     if (gigiRemoved) return null;
     if (gigiChat) { chatsData.unshift(gigiChat); gigiInfo(); return gigiChat; }
-    var now = typeof gcNow === 'function' ? gcNow() : '';
-    var hi = 'Halo! Aku Gigi AI ✨ Mau ngobrol apa nih? Santai aja, tanya apa pun boleh.';
-    c = { id: ID, name: 'Gigi AI', firstName: 'Gigi', lastName: 'AI', isCustom: true, isAI: true, lastMsg: hi, time: now, unread: 1,
-      avatarBg: 'linear-gradient(135deg,#2563EB,#7C3AED)', avatarColor: '#FFFFFF', avatarText: 'G', photo: GIGI_PHOTO, hasRing: false, isGroup: false,
-      isFav: false, isArchived: false, isLocked: false, isMuted: false, isPinned: true, type: 'text',
-      messages: [{ from: 'them', text: hi, time: now, ts: Date.now() }] };
-    chatsData.unshift(c); gigiChat = c;
-    gigiInfo();
+    c = buildChat(sc);
+    chatsData.unshift(c); gigiChat = c; gigiScope = sc; lastSaved = '';
+    gigiInfo(); saveSoon();
     return c;
   }
   ensureChat();
@@ -17865,7 +18006,20 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
     try { self = !!profileSelfMode; } catch (e) {}
     document.querySelectorAll('#chatRoomModal button[onclick*="startSimulatedCall"]').forEach(function (b) { b.classList.toggle('gc-ai-hide', ai); });
     document.querySelectorAll('#pfActions button[onclick*="triggerProfileCall"]').forEach(function (b) { b.classList.toggle('gc-ai-hide', ai && !self); });
-    if (ai && !self) { setBadge(document.getElementById('cpName'), 22); setBadge(document.getElementById('pfHeaderTitle'), 16); }
+    var aiP = ai && !self;
+    ['pfContactEdit', 'pfTabs'].forEach(function (id) { var e = document.getElementById(id); if (e) e.classList.toggle('gc-ai-hide', aiP); });
+    if (aiP) { setBadge(document.getElementById('cpName'), 22); setBadge(document.getElementById('pfHeaderTitle'), 16); try { switchProfileTab('info'); } catch (e) {} }
+  }
+  var spt = window.switchProfileTab;
+  if (typeof spt === 'function') {
+    switchProfileTab = function (tab) {
+      try { if (currentRoomChat && currentRoomChat.isAI && !profileSelfMode) tab = 'info'; } catch (e) {}
+      return spt.call(this, tab);
+    };
+  }
+  var gen = window.gcEditContactName;
+  if (typeof gen === 'function') {
+    window.gcEditContactName = function () { if (currentRoomChat && currentRoomChat.isAI) return; return gen.apply(this, arguments); };
   }
   var fcp = window.fillContactProfile;
   if (typeof fcp === 'function') {
@@ -17878,26 +18032,33 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
       .observe(el, { childList: true, characterData: true, subtree: true });
   });
   var rcl = window.renderChatList;
-  renderChatList = function () { try { ensureChat(); } catch (e) {} var r = rcl.apply(this, arguments); try { badgeList(); } catch (e) {} return r; };
+  renderChatList = function () { try { ensureChat(); applyRemote(true); placeGigi(); } catch (e) {} var r = rcl.apply(this, arguments); try { badgeList(); saveSoon(); } catch (e) {} return r; };
   var rrm = window.renderRoomMessages;
-  renderRoomMessages = function () { var r = rrm.apply(this, arguments); try { badgeHeader(); } catch (e) {} return r; };
+  renderRoomMessages = function () { var r = rrm.apply(this, arguments); try { badgeHeader(); saveSoon(); } catch (e) {} return r; };
   var ocr = window.openChatRoom;
   openChatRoom = function () { var r = ocr.apply(this, arguments); try { badgeHeader(); setTimeout(badgeHeader, 80); } catch (e) {} return r; };
   try { renderChatList(); } catch (e) {}
 
-  /* kalau user menghapus Gigi lewat menu, jangan dimunculkan lagi */
+  /* kalau user menghapus Gigi lewat menu: riwayat dihapus dan dia tidak dimunculkan lagi pada sesi ini */
   var dsc = window.deleteSelectedChat;
   if (typeof dsc === 'function') {
     deleteSelectedChat = function () {
       var wasGigi = false; try { wasGigi = moreSheetChatId === ID; } catch (e) {}
       var r = dsc.apply(this, arguments);
-      if (wasGigi) gigiRemoved = true;
+      if (wasGigi) {
+        var delScope = gigiScope; gigiRemoved = true; clearTimeout(saveT); saveT = null; try { localStorage.removeItem(skey(gigiScope)); } catch (e) {}
+        try { cloudPush(Date.now(), [], { x: 1, t: Date.now() }); } catch (e) {}
+      }
       return r;
     };
   }
-  /* jaring pengaman: login/logout Firebase mengosongkan chatsData */
+  /* jaring pengaman: login/logout Firebase mengosongkan chatsData atau mengganti akun */
   setInterval(function () {
-    try { if (!gigiRemoved && !chatsData.some(function (x) { return x.id === ID; })) { ensureChat(); renderChatList(); } } catch (e) {}
+    try {
+      var missing = !chatsData.some(function (x) { return x.id === ID; });
+      if ((!gigiRemoved && missing) || (gigiChat && gigiScope !== scope())) { ensureChat(); renderChatList(); }
+      if (cloud.pend) applyRemote();
+    } catch (e) {}
   }, 1500);
 
   /* ---------- jatah harian ---------- */
@@ -17910,20 +18071,26 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
   }
 
   /* ---------- balas ---------- */
-  var busy = false;
-  function pushReply(chat, text) {
+  var busy = false, again = false;
+  function pushReply(chat, text, isErr) {
     var t = typeof gcNow === 'function' ? gcNow() : '';
-    chat.messages.push({ from: 'them', text: text, time: t, ts: Date.now() });
-    chat.lastMsg = text; chat.time = t; chat.type = 'text';
+    var msg = { from: 'them', text: text, time: t, ts: Date.now() }; if (isErr) msg.err = true;
+    chat.messages.push(msg);
+    chat.lastMsg = text; chat.time = t; chat.type = 'text'; touch(chat);
     var open = currentRoomChat === chat && !document.getElementById('chatRoomModal').classList.contains('hidden');
     if (open) { chat.unread = 0; renderRoomMessages(); }
     else { chat.unread = (chat.unread || 0) + 1; try { gsNotify(chat, text, 'message'); } catch (e) {} }
     renderChatList();
   }
+  function deliver(chat, text, isErr) {
+    if (chat === gigiChat) return pushReply(chat, text, isErr);
+    if (gigiChat && gigiChat._sc === chat._sc) return pushReply(gigiChat, text, isErr);   /* objek chat dibangun ulang saat login ulang */
+    appendStore(chat._sc, { from: 'them', text: text, time: typeof gcNow === 'function' ? gcNow() : '', ts: Date.now(), err: isErr ? true : undefined });
+  }
   function history(chat) {
     var out = [];
     chat.messages.slice(-CTX * 2).forEach(function (m) {
-      if (!m || m.kind || typeof m.text !== 'string' || !m.text.trim()) return;
+      if (!m || m.kind || m.err || typeof m.text !== 'string' || !m.text.trim()) return;
       var role = m.from === 'me' ? 'user' : 'assistant', last = out[out.length - 1];
       if (last && last.role === role) last.content += '\n' + m.text; else out.push({ role: role, content: m.text });
     });
@@ -17932,35 +18099,64 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
     return out;
   }
   async function ask(chat) {
-    if (busy) return;
+    if (busy) { again = true; return; }                 /* pesan baru saat Gigi masih menjawab: jawab setelahnya */
     var url = endpoint();
-    if (!url) { setTimeout(function () { pushReply(chat, 'Gigi AI belum disambungkan ke server 🙏 Pasang gigi-worker.js di Cloudflare lalu isi alamatnya di GIGI_ENDPOINT pada app.html.'); }, 600); return; }
-    if (!useQuota()) { setTimeout(function () { pushReply(chat, 'Jatah chat Gigi hari ini sudah habis (' + DAILY_LIMIT + ' pesan). Besok lanjut lagi ya 🙏'); }, 500); return; }
+    if (!url) { setTimeout(function () { deliver(chat, 'Gigi AI belum disambungkan ke server 🙏 Pasang gigi-worker.js di Cloudflare lalu isi alamatnya di GIGI_ENDPOINT pada app.html.', true); }, 600); return; }
+    if (!useQuota()) { setTimeout(function () { deliver(chat, 'Jatah chat Gigi hari ini sudah habis (' + DAILY_LIMIT + ' pesan). Besok lanjut lagi ya 🙏', true); }, 500); return; }
     busy = true;
     try { window.gcSetTyping && window.gcSetTyping(chat, true); } catch (e) {}
-    var reply = '';
+    var reply = '', isErr = false;
     try {
       var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, TIMEOUT);
       var r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history(chat) }), signal: ctl.signal });
       clearTimeout(to);
       var j = await r.json().catch(function () { return {}; });
       if (r.ok && j.reply) reply = String(j.reply).trim().slice(0, 1500);
-      else reply = j.error === 'quota' ? 'Jatah AI Gigi hari ini sudah habis. Coba lagi besok ya 🙏' : (r.status === 429 ? 'Pelan-pelan dulu ya, Gigi lagi kewalahan. Coba lagi sebentar 🙏' : 'Gigi lagi nggak bisa dihubungi. Coba lagi nanti ya 🙏');
-    } catch (e) { reply = 'Koneksi ke Gigi terputus. Coba kirim lagi ya 🙏'; }
+      else { isErr = true; reply = j.error === 'quota' ? 'Jatah AI Gigi hari ini sudah habis. Coba lagi besok ya 🙏' : (r.status === 429 ? 'Pelan-pelan dulu ya, Gigi lagi kewalahan. Coba lagi sebentar 🙏' : 'Gigi lagi nggak bisa dihubungi. Coba lagi nanti ya 🙏'); }
+    } catch (e) { isErr = true; reply = 'Koneksi ke Gigi terputus. Coba kirim lagi ya 🙏'; }
     try { window.gcSetTyping && window.gcSetTyping(chat, false); } catch (e) {}
     busy = false;
-    pushReply(chat, reply);
+    deliver(chat, reply, isErr);
+    if (again) { again = false; var nc = (gigiChat && gigiChat._sc === chat._sc) ? gigiChat : null; if (nc) ask(nc); }
   }
   var orig = window.sendRoomMessage;
   window.sendRoomMessage = sendRoomMessage = function () {
     var chat = currentRoomChat, before = chat ? chat.messages.length : 0;
     var r = orig.apply(this, arguments);
     try {
-      if (chat && chat.isAI && !chat.isBlocked && chat.messages.length > before && chat.messages[chat.messages.length - 1].from === 'me') ask(chat);
+      if (chat && chat.isAI && !chat.isBlocked && chat.messages.length > before && chat.messages[chat.messages.length - 1].from === 'me') { touch(chat); try { renderChatList(); } catch (e) {} ask(chat); }
     } catch (e) { console.warn('gigi', e); }
     return r;
   };
 })();
+</script>
+<script type="module" id="gcGigiSync">
+/* Jembatan Firestore untuk riwayat Gigi AI (users/{uid}.gigiHist), realtime lewat onSnapshot. */
+import { getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = getApp(), auth = getAuth(app), db = getFirestore(app);
+let uid = null, stop = null;
+
+onAuthStateChanged(auth, u => {
+  if (stop) { stop(); stop = null; }
+  uid = u ? u.uid : null;
+  if (!uid) return;
+  const mine = uid; let first = true;
+  stop = onSnapshot(doc(db, 'users', mine), snap => {
+    if (!snap.exists() || snap.metadata.hasPendingWrites) return;
+    const s = snap.data().gigiHist, f = first; first = false;
+    try { window.gcGigiRemote && window.gcGigiRemote(mine, typeof s === 'string' ? s : null, f); } catch (e) { console.warn('[Gigi] sinkron', e); }
+  }, e => {
+    console.warn('[Gigi] tidak bisa mendengarkan riwayat', e && (e.code || e.message));
+    try { window.gcGigiRemote && window.gcGigiRemote(mine, null, true, true); } catch (x) {}
+  });
+});
+
+window.gcGigiCloud = {
+  save: (u, str) => (u && u === uid) ? updateDoc(doc(db, 'users', u), { gigiHist: str }) : Promise.reject(new Error('akun berbeda'))
+};
 </script>
 </body>
 </html>
