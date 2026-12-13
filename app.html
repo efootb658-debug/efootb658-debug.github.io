@@ -7558,8 +7558,8 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
       ftSyncButtons();
       if (isVideo) toggleCallVideo(true);
       CALL.state = 'ringing';
-      setTimeout(() => { if (CALL.state === 'ringing') ftStatus('Berdering...' + (GS.data.lessCalls ? ' • Hemat data' : '')); }, 1200);
-      ftStartRingback();
+      setTimeout(() => { if (CALL.state === 'ringing' && !_o.real) ftStatus('Berdering...' + (GS.data.lessCalls ? ' • Hemat data' : '')); }, 1200);
+      if (!_o.real) ftStartRingback();
       CALL.connectT = setTimeout(ftConnect, 6000);
     }
 
@@ -12165,6 +12165,7 @@ window.renderRoomMessages=function(){
   try { store = JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { store = {}; }
   store.custom = Array.isArray(store.custom) ? store.custom : [];
   store.names = store.names && typeof store.names === 'object' ? store.names : {};
+  store.fbNames = store.fbNames && typeof store.fbNames === 'object' ? store.fbNames : {};
   function save() { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) {} }
 
   /* ---------- helper nama & nomor ---------- */
@@ -12196,6 +12197,13 @@ window.renderRoomMessages=function(){
     if (c && !c.isCustom && n) { c.firstName = n.first; c.lastName = n.last; c.name = fullName(n.first, n.last) || c.name; }
   });
   try { renderChatList(); } catch (e) {}
+  /* kontak dari Firebase dibuat belakangan dengan id urut sementara; nama hasil edit dipasang lagi lewat fbId yang tetap */
+  window.gcApplySavedName = function (c) {
+    var n = c && c.fbId && !c.isGroup && store.fbNames[c.fbId];
+    if (!n) return false;
+    c.firstName = n.first; c.lastName = n.last; c.name = fullName(n.first, n.last) || c.name;
+    return true;
+  };
 
   /* ---------- DOM ---------- */
   var CHEV = '<svg class="chev" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
@@ -12378,6 +12386,8 @@ window.renderRoomMessages=function(){
       chat.avatarText = initials(f, l);
       var r = store.custom.find(function (x) { return x.id === chat.id; });
       if (r) { r.firstName = f; r.lastName = l; r.name = name; }
+    } else if (chat.fbId) {
+      store.fbNames[chat.fbId] = { first: f, last: l };
     } else {
       store.names[chat.id] = { first: f, last: l };
     }
@@ -14920,6 +14930,7 @@ async function start(u) {
   const gl = document.getElementById('glLogin'); if (gl) { if (window.glDismiss) glDismiss(); else gl.classList.add('gl-leave', 'gl-gone'); }
   unsubs.push(onSnapshot(query(collection(db, 'chats'), where('members', 'array-contains', u.uid)), onChats, e => console.warn('chats', e)));
   listenIncoming();
+  try { loadTurn(); } catch (e) {}
   syncMyProfile(u.uid);
   startPresence(u.uid);
   const _ru = $('epRegUser'), _re = $('epRegEmail');
@@ -15084,9 +15095,11 @@ function onChats(snap) {
       c = byFb.get(fbId);
       if (!c) {
         const h = hue(nm);
-        c = { id: nextId++, fbId, name: nm, lastMsg: '', time: '', unread: 0, avatarBg: `hsl(${h},70%,90%)`, avatarColor: `hsl(${h},55%,38%)`,
+        let nid = nextId++; while (chatsData.some(x => x.id === nid)) nid = nextId++;
+        c = { id: nid, fbId, name: nm, lastMsg: '', time: '', unread: 0, avatarBg: `hsl(${h},70%,90%)`, avatarColor: `hsl(${h},55%,38%)`,
           avatarText: 'person', hasRing: false, isGroup: d.type === 'group', isFav: false, isArchived: false, isLocked: false, isMuted: false,
           isPinned: false, type: 'text', lastTs: 0, members: d.members || [], dlv: {}, rd: {}, seen: {}, fbMsgs: [], outbox: [] };
+        try { if (window.gcApplySavedName) window.gcApplySavedName(c); } catch (e) {}
         installMessages(c);
         byFb.set(fbId, c); chatsData.push(c);
         watchMessages(c);
@@ -15244,6 +15257,23 @@ function notifyIncoming(c, text) {
 
 /* ===== pesan: teks, media, suara, stiker ===== */
 const USE_STORAGE = false; /* ubah ke true kalau suatu saat Storage (Blaze) diaktifkan */
+/* Video/berkas besar diunggah ke Cloudflare R2 lewat Worker (tanpa Blaze). Isi dengan alamat Worker media kamu. */
+const MEDIA_API = 'https://gichat-media.regibarero.workers.dev';
+const MEDIA_MAX = 50 * 1024 * 1024;
+async function uploadMedia(b, name) {
+  if (b.size > MEDIA_MAX) throw new Error('Ukuran maksimal 50 MB');
+  const token = await auth.currentUser.getIdToken();
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 300000);
+  try {
+    const r = await fetch(MEDIA_API + '/upload?name=' + encodeURIComponent(name), {
+      method: 'POST', signal: ac.signal,
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': b.type || 'application/octet-stream' }, body: b
+    });
+    if (!r.ok) throw new Error(r.status === 413 ? 'Ukuran maksimal 50 MB' : 'Upload gagal (' + r.status + ')');
+    return await r.json();
+  } catch (e) { throw (e && e.name === 'AbortError') ? new Error('Upload terlalu lama, coba lagi') : e; }
+  finally { clearTimeout(t); }
+}
 const SKIP = new Set(['blob', 'id', 'from', 'time', 'ts', 'pending', 'status', 'uid', 'replyTo', 'url', 'cid', 'starred', 'react', 'opened', 'edited', 'deleted', 'done']);
 const MAP_SKIP = new Set(['from', 'createdAt', 'replyTo', 'deleted', 'text', 'cid']);
 
@@ -15288,6 +15318,11 @@ async function attachMedia(c, m, payload) {
   if (m.kind === 'image' && /^image\/(jpeg|png|webp|bmp)/.test(b.type) && b.size > 200000) { const sm = await shrinkImage(b); if (sm) { b = sm; payload.mime = 'image/jpeg'; } }
   payload.size = b.size; if (b.type && !payload.mime) payload.mime = b.type;
   if (b.size * 1.37 < 650000) { payload.url = await readDataUrl(b); return; }
+  if (MEDIA_API) {
+    showToast('Mengunggah ' + (m.kind === 'video' ? 'video' : 'berkas') + '…');
+    const j = await uploadMedia(b, String(m.name || 'berkas'));
+    payload.url = j.url; payload.key = j.key; return;
+  }
   if (!USE_STORAGE) throw new Error('Ukuran maks ±450 KB tanpa Firebase Storage (foto otomatis dikompres, video/file besar belum bisa)');
   showToast('Mengunggah ' + (m.kind === 'video' ? 'video' : 'berkas') + '…');
   const safe = String(m.name || 'berkas').replace(/[^\w.\-]+/g, '_').slice(-60);
@@ -15461,31 +15496,36 @@ window.sendRoomMessage = function () {
 
 /* ===== PANGGILAN SUARA & VIDEO (WebRTC, sinyal lewat Firestore koleksi "calls") ===== */
 /* TURN = server relay. Tanpa TURN, panggilan GAGAL kalau salah satu pihak ada di jaringan yang ketat
-   (data seluler/CGNAT, Wi-Fi kantor/kampus, dll): itu sebabnya satu kontak bisa tersambung, kontak lain tidak.
-   Isi dengan kredensial TURN milik sendiri (Metered / Cloudflare Calls / Twilio / coturn), contoh:
-   const TURN = [{ urls: ['turn:HOST:443?transport=tcp', 'turns:HOST:443?transport=tcp'], username: 'USER', credential: 'PASS' }]; */
-const TURN = [
-  { urls: 'stun:stun.relay.metered.ca:80' },
-  { urls: 'turn:global.relay.metered.ca:80', username: 'ee1b2578b0f10888db43de0d', credential: 'DYcCAKATHIJLxHcZ' },
-  { urls: 'turn:global.relay.metered.ca:80?transport=tcp', username: 'ee1b2578b0f10888db43de0d', credential: 'DYcCAKATHIJLxHcZ' },
-  { urls: 'turn:global.relay.metered.ca:443', username: 'ee1b2578b0f10888db43de0d', credential: 'DYcCAKATHIJLxHcZ' },
-  { urls: 'turns:global.relay.metered.ca:443?transport=tcp', username: 'ee1b2578b0f10888db43de0d', credential: 'DYcCAKATHIJLxHcZ' },
-];
-/* ATAU pakai URL API kredensial (contoh Metered): 'https://NAMAAPP.metered.live/api/v1/turn/credentials?apiKey=APIKEY' */
+   (data seluler/CGNAT, Wi-Fi kantor/kampus, dll). Kredensial TURN (Cloudflare) diambil dinamis dari Worker (TURN_API)
+   supaya tidak ada username/password yang tertanam di sini. Jangan taruh kredensial TURN statis di file ini. */
+const TURN = [];
 const TURN_API = 'https://egichat-turn.regibarero.workers.dev';
-let turnLoaded = false;
+let turnLoaded = false, turnAt = 0, turnBusy = null;
+const ICE_BASE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }].concat(TURN);
+const ICE = { iceServers: ICE_BASE.slice(), iceCandidatePoolSize: 4 };
+/* Kredensial TURN dari server punya masa berlaku. Dulu hanya diambil sekali per sesi, jadi app yang dibiarkan terbuka lama
+   memakai kredensial basi dan panggilan beda jaringan gagal. Sekarang disegarkan tiap 20 menit dan diambil di muka. */
 async function loadTurn() {
-  if (!TURN_API || turnLoaded) return;
-  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 5000);
-  try {
-    const r = await fetch(TURN_API, { signal: ac.signal });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const list = await r.json();
-    ICE.iceServers = ICE.iceServers.concat(list); turnLoaded = true;
-  } catch (e) { console.warn('TURN', e); }
-  finally { clearTimeout(t); }
+  if (!TURN_API) return;
+  if (turnLoaded && Date.now() - turnAt < 20 * 60 * 1000) return;
+  if (turnBusy) return turnBusy;
+  turnBusy = (async () => {
+    let ac, t;
+    try {
+      /* Worker TURN mewajibkan login Firebase: kirim ID token */
+      const cu = auth.currentUser; if (!cu) throw new Error('belum login');
+      const tok = await cu.getIdToken();
+      ac = new AbortController(); t = setTimeout(() => ac.abort(), 5000);
+      const r = await fetch(TURN_API, { signal: ac.signal, cache: 'no-store', headers: { Authorization: 'Bearer ' + tok } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json(), list = Array.isArray(j) ? j : ((j && j.iceServers) || []);
+      if (list.length) { ICE.iceServers = list.concat(ICE_BASE); turnLoaded = true; turnAt = Date.now(); }
+    } catch (e) { console.warn('TURN', e); }
+    finally { clearTimeout(t); turnBusy = null; }
+  })();
+  return turnBusy;
 }
-const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }].concat(TURN), iceCandidatePoolSize: 4 };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me) loadTurn(); });
 let gcCall = null, incomingId = null, incomingData = null, ringIv = null, incomingTo = null;
 const byId = id => document.getElementById(id);
 const origStartCall = window.startSimulatedCall, origEnd = window.endSimulatedCall, origTV = window.toggleCallVideo;
@@ -15519,8 +15559,17 @@ async function getMedia(video) {
   try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
   micErr = '';
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.RTCPeerConnection) { showToast('Browser tidak mendukung panggilan (butuh HTTPS)'); return null; }
-  try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: video ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } } : false }); }
-  catch (e) { console.warn('getMedia', e); micErr = (e && e.name) || 'error'; showToast((video ? 'Kamera/mikrofon: ' : '') + (typeof gcMicErr === 'function' ? gcMicErr(e) : 'Izin mikrofon ditolak')); return null; }
+  const aud = { echoCancellation: true, noiseSuppression: true };
+  try { return await navigator.mediaDevices.getUserMedia({ audio: aud, video: video ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } } : false }); }
+  catch (e) {
+    console.warn('getMedia', e);
+    if (video) {
+      /* kamera gagal (izin ditolak / dipakai app lain): jangan batalkan panggilan, lanjut suara saja */
+      try { const st = await navigator.mediaDevices.getUserMedia({ audio: aud, video: false }); showToast('Kamera tidak bisa dibuka (' + ((e && e.name) || 'error') + '), lanjut tanpa video'); return st; }
+      catch (e2) { e = e2; }
+    }
+    micErr = (e && e.name) || 'error'; showToast((video ? 'Kamera/mikrofon: ' : '') + (typeof gcMicErr === 'function' ? gcMicErr(e) : 'Izin mikrofon ditolak')); return null;
+  }
 }
 function addCand(g, d) {
   if (g.pc.remoteDescription) g.pc.addIceCandidate(new RTCIceCandidate(d)).catch(() => {}); else g.cand.push(d);
@@ -15534,6 +15583,7 @@ function mkPc(g, side) {
     if (e.candidate.type) g.types.add(e.candidate.type);
     addDoc(mine, e.candidate.toJSON()).catch(err => { console.warn('candidate', err); g.sigErr = err.code || err.message; });
   };
+  pc.onicecandidateerror = e => { try { if (e.url && /^turns?:/.test(e.url)) { g.turnErr = g.turnErr || {}; g.turnErr[e.errorCode] = (g.turnErr[e.errorCode] || 0) + 1; } } catch (x) {} };
   pc.ontrack = e => {
     const rv = byId('gcRemoteVideo'), st = e.streams[0] || new MediaStream([e.track]);
     rv.srcObject = st;
@@ -15553,6 +15603,7 @@ function mkPc(g, side) {
 function failReason(g) {
   if (g.sigErr) return 'Koneksi gagal: sinyal ditolak Firestore (' + g.sigErr + ')';
   if (g.types && g.types.has('relay')) return 'Koneksi gagal walau lewat TURN, coba ganti jaringan';
+  if (g.turnErr && (g.turnErr[401] || g.turnErr[403])) return 'Koneksi gagal: kredensial TURN ditolak (' + (g.turnErr[401] ? 401 : 403) + '), perlu diperbarui';
   if (ICE.iceServers.some(x => [].concat(x.urls).some(u => /^turns?:/.test(u)))) return 'Koneksi gagal: server TURN tidak merespons (cek kredensial/kuota)';
   return 'Koneksi gagal: jaringan memblokir, server TURN belum diisi';
 }
@@ -15577,22 +15628,23 @@ async function startReal(c, video) {
   const local = await getMedia(video);
   if (gcCall !== g) { if (local) local.getTracks().forEach(t => t.stop()); return; }
   if (!local) { gcCall = null; CALL.endMsg = 'gagal'; origEnd(); return; }
-  g.local = local; showSelf(g);
+  g.local = local; if (video && !local.getVideoTracks().length) g.video = false; showSelf(g);
   try {
     await loadTurn(); if (gcCall !== g) return;
     const pc = g.pc = mkPc(g, 'caller');
     local.getTracks().forEach(t => pc.addTrack(t, local));
     const offer = await pc.createOffer();
-    await setDoc(g.ref, { caller: me.uid, callerName: me.displayName, callee: other, chatId: c.fbId, video: !!video, status: 'ringing', offer: { type: offer.type, sdp: offer.sdp }, createdAt: serverTimestamp() });
+    await setDoc(g.ref, { caller: me.uid, callerName: me.displayName, callee: other, chatId: c.fbId, video: !!g.video, status: 'ringing', offer: { type: offer.type, sdp: offer.sdp }, createdAt: serverTimestamp() });
     await pc.setLocalDescription(offer);
     if (gcCall !== g) return;
     ftStatus(video ? 'Panggilan video • Berdering...' : 'Berdering...');
     g.unsubs.push(onSnapshot(g.ref, async s => {
       const d = s.data(); if (!d || gcCall !== g) return;
       if (d.answer && !pc.currentRemoteDescription && !g.setting) { g.setting = true; try { await pc.setRemoteDescription(d.answer); flushCand(g); } catch (e) { console.warn(e); } }
-      if (d.status === 'declined') endReal('Panggilan ditolak', true);
+      if (d.status === 'declined') endReal(d.reason === 'media' ? 'Penerima gagal membuka mikrofon/kamera' : 'Panggilan ditolak', true);
       else if (d.status === 'busy') endReal('Sedang dalam panggilan lain', true);
       else if (d.status === 'ended') endReal(null, true);
+      handleReneg(g, d);
     }));
     g.unsubs.push(onSnapshot(collection(g.ref, 'calleeCandidates'), s => s.docChanges().forEach(ch => { if (ch.type === 'added' && gcCall === g) addCand(g, ch.doc.data()); })));
     g.to = setTimeout(() => { if (gcCall === g && !g.connected) endReal('Tidak dijawab', false); }, 45000);
@@ -15600,6 +15652,50 @@ async function startReal(c, video) {
     console.warn('call', e);
     if (gcCall === g) endReal('Gagal memulai panggilan: ' + (e.code || e.message || 'error') + ' (cek Firestore Rules untuk "calls")', false);
   }
+}
+
+/* Ubah panggilan suara jadi video di tengah panggilan: tambah track kamera lalu negosiasi ulang lewat dokumen call */
+function handleReneg(g, d) {
+  g.rq = (g.rq || Promise.resolve()).then(() => renegStep(g, d)).catch(e => console.warn('reneg', e));
+}
+async function renegStep(g, d) {
+  const pc = g.pc; if (!pc || !d || gcCall !== g || !pc.remoteDescription) return;
+  const a = d.renegAns;
+  if (a && a.by !== me.uid && a.id === g.rid && a.id !== g.rdone) {
+    g.rdone = a.id;
+    await pc.setRemoteDescription({ type: a.type, sdp: a.sdp });
+  }
+  const o = d.reneg;
+  if (o && o.by !== me.uid && o.id !== g.rseen) {
+    g.rseen = o.id;
+    if (pc.signalingState !== 'stable') {
+      if (g.role === 'caller') return;                       /* bentrok: penelpon menang */
+      await pc.setLocalDescription({ type: 'rollback' });
+    }
+    await pc.setRemoteDescription({ type: o.type, sdp: o.sdp });
+    const ans = await pc.createAnswer();
+    await pc.setLocalDescription(ans);
+    await updateDoc(g.ref, { renegAns: { id: o.id, by: me.uid, type: ans.type, sdp: ans.sdp } });
+  }
+}
+async function upgradeToVideo(g) {
+  if (g.upg) return; g.upg = true;
+  try {
+    if (!g.pc || g.pc.connectionState !== 'connected') { showToast('Tunggu sampai panggilan tersambung dulu'); return; }
+    let cam;
+    try { cam = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } } }); }
+    catch (e) { console.warn('upgrade cam', e); showToast('Kamera: ' + (typeof gcMicErr === 'function' ? gcMicErr(e) : ((e && e.name) || 'izin ditolak'))); return; }
+    if (gcCall !== g) { cam.getTracks().forEach(t => t.stop()); return; }
+    const vt = cam.getVideoTracks()[0];
+    g.local.addTrack(vt); g.pc.addTrack(vt, g.local); g.video = true;
+    const sv = byId('ftSelfVideo'); if (sv) sv.srcObject = null;
+    showSelf(g);
+    const offer = await g.pc.createOffer();
+    await g.pc.setLocalDescription(offer);
+    g.rid = Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+    await updateDoc(g.ref, { video: true, reneg: { id: g.rid, by: me.uid, type: offer.type, sdp: offer.sdp } });
+  } catch (e) { console.warn('upgrade', e); showToast('Gagal mengaktifkan video'); }
+  finally { g.upg = false; }
 }
 
 function endReal(msg, remote) {
@@ -15637,10 +15733,31 @@ function showIncoming(id, d) {
   byId('gciName').textContent = nm;
   byId('gciSub').textContent = d.video ? 'Panggilan video masuk…' : 'Panggilan suara masuk…';
   byId('gcIncoming').classList.add('show');
-  ring(); ringIv = setInterval(ring, 2600);
+  const tap = window.__gcNotifTap, tapped = !!tap && Date.now() - tap.t < 25000 && (!tap.chat || tap.chat === d.chatId);
+  if (tapped) { window.__gcNotifTap = null; tryAutoAnswer(id); }   /* sudah diangkat lewat notifikasi: jangan berdering lagi */
+  else { ring(); ringIv = setInterval(ring, 2600); }
   incomingTo = setTimeout(() => { if (incomingId === id) { const dd = incomingData; hideIncoming(); if (dd) gcCallLogInstant(gcCallChat(dd.callerName, dd.chatId), { video: !!dd.video, state: 'missed' }); } }, 45000);
   try { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification(nm, { body: d.video ? 'Panggilan video masuk' : 'Panggilan suara masuk' }); } catch (e) {}
 }
+async function canAutoAnswer(video) {
+  try {
+    if (!navigator.permissions || !navigator.permissions.query) return false;
+    const names = video ? ['microphone', 'camera'] : ['microphone'];
+    const st = await Promise.all(names.map(n => navigator.permissions.query({ name: n }).then(x => x.state, () => 'prompt')));
+    return st.every(x => x === 'granted');
+  } catch (e) { return false; }
+}
+/* kalau izin mikrofon (dan kamera) sudah diberikan, langsung sambungkan; kalau belum, layar terima tetap tampil tanpa bunyi */
+async function tryAutoAnswer(id) {
+  const d = incomingData; if (!d || incomingId !== id) return;
+  if (await canAutoAnswer(!!d.video) && incomingId === id) acceptCall();
+}
+window.gcNotifTap = function (chatId) {
+  window.__gcNotifTap = { chat: chatId || '', t: Date.now() };
+  if (incomingId && incomingData && (!chatId || incomingData.chatId === chatId)) {
+    clearInterval(ringIv); ringIv = null; window.__gcNotifTap = null; tryAutoAnswer(incomingId);
+  }
+};
 function declineCall() {
   const id = incomingId, dd = incomingData; hideIncoming();
   if (dd) gcCallLogInstant(gcCallChat(dd.callerName, dd.chatId), { video: !!dd.video, state: 'declined' });
@@ -15650,14 +15767,15 @@ async function acceptCall() {
   const id = incomingId, d = incomingData; if (!id || gcCall) return;
   hideIncoming();
   const ref = doc(db, 'calls', id), g = gcCall = { role: 'callee', video: !!d.video, unsubs: [], cand: [], ref };
-  window.__gcCallOpts = { incoming: true, video: !!d.video, chat: gcCallChat(d.callerName, d.chatId) };
+  window.__gcCallOpts = { incoming: true, real: true, video: !!d.video, chat: gcCallChat(d.callerName, d.chatId) };
   origStartCall(d.callerName || 'Pengguna', 'Voice Call');
   clearTimeout(CALL.connectT); ftStopRingback();
+  try { byId('ftAvatarWrap').classList.remove('ringing'); } catch (e) {}
   if (byId('callScreenModal').classList.contains('hidden')) { gcCall = null; updateDoc(ref, { status: 'declined' }).catch(() => {}); return; }
   ftStatus('Menyambungkan...');
   const local = await getMedia(d.video);
   if (gcCall !== g) { if (local) local.getTracks().forEach(t => t.stop()); return; }
-  if (!local) { gcCall = null; updateDoc(ref, { status: 'declined' }).catch(() => {}); CALL.endMsg = 'gagal'; origEnd(); showToast('Mikrofon/kamera gagal dibuka (' + (micErr || 'tidak didukung') + ')'); return; }
+  if (!local) { gcCall = null; updateDoc(ref, { status: 'declined', reason: 'media' }).catch(() => {}); CALL.endMsg = 'gagal'; origEnd(); showToast('Mikrofon/kamera gagal dibuka (' + (micErr || 'tidak didukung') + ')'); return; }
   g.local = local; showSelf(g);
   try {
     await loadTurn(); if (gcCall !== g) return;
@@ -15666,7 +15784,7 @@ async function acceptCall() {
     await pc.setRemoteDescription(d.offer); flushCand(g);
     const ans = await pc.createAnswer(); await pc.setLocalDescription(ans);
     await updateDoc(ref, { answer: { type: ans.type, sdp: ans.sdp }, status: 'accepted' });
-    g.unsubs.push(onSnapshot(ref, s => { const x = s.data(); if (gcCall === g && x && x.status === 'ended') endReal(null, true); }));
+    g.unsubs.push(onSnapshot(ref, s => { const x = s.data(); if (gcCall !== g || !x) return; if (x.status === 'ended') endReal(null, true); else handleReneg(g, x); }));
     g.unsubs.push(onSnapshot(collection(ref, 'callerCandidates'), s => s.docChanges().forEach(ch => { if (ch.type === 'added' && gcCall === g) addCand(g, ch.doc.data()); })));
     g.to = setTimeout(() => { if (gcCall === g && !g.connected) endReal(g.pc && g.pc.connectionState !== 'connected' ? failReason(g) : 'Gagal tersambung', false); }, 30000);
   } catch (e) {
@@ -15700,7 +15818,7 @@ window.toggleCallVideo = function (force) {
   if (!gcCall) return origTV(force);
   if (!gcCall.local) return;
   const vt = gcCall.local.getVideoTracks()[0];
-  if (!vt) { showToast('Ini panggilan suara. Mulai panggilan video dari ikon kamera di chat.'); return; }
+  if (!vt) { upgradeToVideo(gcCall); return; }
   vt.enabled = force === true ? true : !vt.enabled;
   showSelf(gcCall);
   showToast(vt.enabled ? 'Kamera aktif' : 'Kamera dimatikan');
@@ -16148,11 +16266,11 @@ function openChat(chatId) {
   }, 300);
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
-  if (e.data && e.data.type === 'gc-open') openChat(e.data.chatId);
+  if (e.data && e.data.type === 'gc-open') { try { window.gcNotifTap && window.gcNotifTap(e.data.chatId); } catch (x) {} openChat(e.data.chatId); }
 });
 try {
   const q = new URLSearchParams(location.search).get('chat');
-  if (q) { openChat(q); history.replaceState(null, '', location.pathname); }
+  if (q) { try { window.gcNotifTap && window.gcNotifTap(q); } catch (x) {} openChat(q); history.replaceState(null, '', location.pathname); }
 } catch (e) {}
 </script>
 
