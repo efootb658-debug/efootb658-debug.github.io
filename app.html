@@ -4226,7 +4226,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
           <svg width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24"><path d="M12 4.5v15M4.5 12h15"/></svg>
         </button>
         <div id="gcInputWrap" style="flex:1; min-width:0; position:relative; display:flex; align-items:center;">
-          <input id="roomMessageInput" class="gc-composer-input" oninput="gcSyncComposer()" onkeypress="if(event.key==='Enter') sendRoomMessage()" type="text" placeholder="Ketik pesan..." autocomplete="off" />
+          <textarea id="roomMessageInput" class="gc-composer-input" rows="1" oninput="gcSyncComposer()" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&!matchMedia('(pointer:coarse)').matches){event.preventDefault();sendRoomMessage();}" placeholder="Ketik pesan..." autocomplete="off" autocapitalize="sentences" enterkeyhint="enter"></textarea>
           <button id="gcEmojiBtn" type="button" onclick="gcToggleEmoji()" aria-label="Emoji dan stiker" aria-haspopup="true" class="tactile gc-ic-btn gc-in-btn">
             <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 13V8a5 5 0 00-5-5H8a5 5 0 00-5 5v8a5 5 0 005 5h5"/><path d="M21 13c-4.5 0-8 3.5-8 8"/></svg>
           </button>
@@ -17948,7 +17948,7 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
     var i = chatsData.indexOf(g);
     if (i !== j) { chatsData.splice(i, 1); chatsData.splice(j, 0, g); }
   }
-  function gigiInfo() { try { contactExtraInfo[ID] = { phone: '', bio: 'Asisten AI GiChat · mode hemat', bioDate: '13 Des 2026' }; } catch (e) {} }
+  function gigiInfo() { try { contactExtraInfo[ID] = { phone: '', bio: 'Asisten AI GiChat · AI sakit gigi', bioDate: '13 Des 2026' }; } catch (e) {} }
   function buildChat(sc) {
     var rec = loadRec(sc), isNew = !rec, now = typeof gcNow === 'function' ? gcNow() : '';
     var msgs = rec && rec.m.length ? rec.m : [{ from: 'them', text: GREETING, time: now, ts: Date.now() }];
@@ -17990,7 +17990,7 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
     var el = document.getElementById('roomName');
     if (el && !el.querySelector('.gc-vf')) el.innerHTML = 'Gigi AI' + BADGE;
     var st = document.getElementById('roomStatus');
-    if (st && st.textContent !== 'AI · mode hemat') { st.textContent = 'AI · mode hemat'; st.style.color = 'var(--accent-blue)'; }
+    if (st && st.textContent !== 'AI sakit gigi') { st.textContent = 'AI sakit gigi'; st.style.color = 'var(--accent-blue)'; }
   }
   /* ---------- tampilan khusus kontak AI ---------- */
   (function () { var st = document.createElement('style'); st.textContent = '.gc-ai-hide{display:none !important}'; document.head.appendChild(st); })();
@@ -18157,6 +18157,78 @@ onAuthStateChanged(auth, u => {
 window.gcGigiCloud = {
   save: (u, str) => (u && u === uid) ? updateDoc(doc(db, 'users', u), { gigiHist: str }) : Promise.reject(new Error('akun berbeda'))
 };
+</script>
+<style id="gcComposerGrow">
+/* Kolom ketik: melebar ke atas (maks. ±5 baris), bukan menggulir ke samping */
+#chatRoomFooter{align-items:flex-end !important}
+#chatRoomFooter #gcInputWrap{align-items:flex-end !important}
+#chatRoomFooter textarea.gc-composer-input{display:block;height:46px;min-height:46px;max-height:148px;padding:12px 92px 12px 18px !important;line-height:22px;border-radius:23px !important;resize:none;overflow-x:hidden;overflow-y:hidden;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;-webkit-appearance:none;appearance:none;scrollbar-width:none}
+#chatRoomFooter textarea.gc-composer-input::-webkit-scrollbar{display:none}
+#chatRoomFooter .gc-in-btn,#chatRoomFooter #gcInputWrap #gcCamBtn{top:auto !important;bottom:2px !important}
+#chatRoomFooter #roomSendBtn{margin-bottom:4px}
+/* ruang pesan & bar balas ikut naik sesuai tinggi kolom ketik */
+#roomMessagesList{padding-bottom:calc(84px + var(--gc-cx,0px) + env(safe-area-inset-bottom,0px)) !important}
+#chatRoomModal:has(#gmComposeBar.open) #roomMessagesList{padding-bottom:calc(150px + var(--gc-cx,0px) + env(safe-area-inset-bottom,0px)) !important}
+.gm-cbar{bottom:calc(66px + var(--gc-cx,0px) + env(safe-area-inset-bottom,0px)) !important}
+/* baris baru di pesan tampil apa adanya */
+#chatRoomModal .gm-flow{white-space:pre-line}
+</style>
+<script id="gcComposerGrowJs">
+(function () {
+  var MINH = 46, MAXH = 148, lastH = 0, lastVal = null;
+  function ta() { var t = document.getElementById('roomMessageInput'); return t && t.tagName === 'TEXTAREA' ? t : null; }
+  function grow() {
+    var t = ta(); if (!t) return;
+    lastVal = t.value;
+    t.style.setProperty('height', MINH + 'px', 'important');
+    var sh = t.scrollHeight, h = Math.min(MAXH, Math.max(MINH, sh));
+    t.style.setProperty('height', h + 'px', 'important');
+    t.style.overflowY = sh > MAXH ? 'auto' : 'hidden';
+    if (h !== lastH) {
+      lastH = h;
+      var m = document.getElementById('chatRoomModal'); if (m) m.style.setProperty('--gc-cx', (h - MINH) + 'px');
+      var box = document.getElementById('roomMessagesList');
+      if (box) requestAnimationFrame(function () { box.scrollTop = box.scrollHeight; });
+    }
+    if (t.scrollHeight > t.clientHeight && document.activeElement === t) { try { if (t.selectionStart === t.value.length) t.scrollTop = t.scrollHeight; } catch (e) {} }
+  }
+  var gsc = window.gcSyncComposer;
+  if (typeof gsc === 'function') window.gcSyncComposer = function () { var r = gsc.apply(this, arguments); try { grow(); } catch (e) {} return r; };
+  var srm = window.sendRoomMessage;
+  if (typeof srm === 'function') window.sendRoomMessage = function () { var r = srm.apply(this, arguments); setTimeout(grow, 0); setTimeout(grow, 120); return r; };
+  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'roomMessageInput') grow(); });
+  document.addEventListener('focusin', function (e) { if (e.target && e.target.id === 'roomMessageInput') setTimeout(grow, 30); });
+  /* jaga-jaga: nilai diubah dari kode lain (hapus draf, edit pesan, ganti chat) */
+  setInterval(function () { var t = ta(); if (t && t.value !== lastVal) grow(); }, 350);
+  grow();
+})();
+</script>
+<script id="gcKbFit">
+/* Saat keyboard iOS muncul, halaman ikut tergeser sehingga header (foto profil, nama, tombol telepon) keluar dari layar.
+   Di sini rangka aplikasi dipasang tepat di area yang benar-benar terlihat (visualViewport), jadi header tetap di atas. */
+(function () {
+  var vv = window.visualViewport; if (!vv) return;
+  var st = document.createElement('style'); st.id = 'gcKbFitCss'; document.head.appendChild(st);
+  var queued = false, cur = '';
+  function typing() {
+    var a = document.activeElement;
+    return !!a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|range|file|submit|color)$/i.test(a.type)) || a.isContentEditable);
+  }
+  function fit() {
+    queued = false;
+    var css = '';
+    if (window.innerWidth < 640 && typing() && (vv.offsetTop > 1 || window.innerHeight - vv.height > 80)) {
+      css = '@media (max-width:639.98px){#appShell{top:' + Math.max(0, Math.round(vv.offsetTop)) + 'px !important;bottom:auto !important;height:' + Math.round(vv.height) + 'px !important;min-height:0 !important}}';
+    }
+    if (css !== cur) { cur = css; st.textContent = css; }
+    if (css) { var b = document.getElementById('roomMessagesList'); if (b && document.activeElement && document.activeElement.id === 'roomMessageInput') b.scrollTop = b.scrollHeight; }
+  }
+  function q() { if (!queued) { queued = true; requestAnimationFrame(fit); } }
+  vv.addEventListener('resize', q); vv.addEventListener('scroll', q);
+  document.addEventListener('focusin', function () { q(); setTimeout(q, 120); setTimeout(q, 350); });
+  document.addEventListener('focusout', function () { setTimeout(q, 80); setTimeout(q, 350); });
+  window.addEventListener('scroll', function () { if (cur) q(); }, { passive: true });
+})();
 </script>
 </body>
 </html>
