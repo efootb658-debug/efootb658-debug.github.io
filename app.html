@@ -16217,6 +16217,8 @@ import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/fir
 const VAPID_KEY = 'BG1148DxvnemRcAjd-aQr5Ac36O-ibI7qgmlf8esrs5h2Aorls8kAhDE3vByTuFvvDeoSAYBGJinG-me49i1XsA';
 
 let app, auth, db, uid = null, busy = false, doneKey = '';
+/* SEMENTARA: tampilkan status pendaftaran notif di HP ini */
+const cek = t => { setTimeout(() => { try { showToast('Daftar notif: ' + t); } catch (e) {} }, 1500); };
 try { app = getApp(); auth = getAuth(app); db = getFirestore(app); } catch (e) { console.warn('[push] Firebase belum siap', e); }
 
 const PUSH_API = 'https://gichat-push.regibarero.workers.dev';
@@ -16242,13 +16244,15 @@ function swReady() {
 async function register() {
   if (busy || !uid || !db) return;
   if (!VAPID_KEY || /^ISI_/.test(VAPID_KEY)) return;
-  if (!('serviceWorker' in navigator) || !('Notification' in window) || Notification.permission !== 'granted') return;
+  if (!('serviceWorker' in navigator) || !('Notification' in window) || Notification.permission !== 'granted') {
+    cek(!('Notification' in window) ? 'tidak didukung, buka dari ikon layar utama' : 'izin = ' + Notification.permission); return;
+  }
   busy = true;
   try {
-    if (!(await isSupported())) return;
+    if (!(await isSupported())) return cek('FCM tidak didukung di sini');
     const reg = await swReady();
     const token = await getToken(getMessaging(app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
-    if (!token) return;
+    if (!token) return cek('token kosong');
     const key = uid + '|' + token;
     if (doneKey === key) return;
     await setDoc(doc(db, 'fcmTokens', token), {
@@ -16257,7 +16261,8 @@ async function register() {
       updatedAt: serverTimestamp()
     }, { merge: true });
     doneKey = key;
-  } catch (e) { console.warn('[push]', e); }
+    cek('BERHASIL');
+  } catch (e) { console.warn('[push]', e); cek('GAGAL ' + (e.code || e.message)); }
   finally { busy = false; }
 }
 
