@@ -17812,22 +17812,27 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
 (function () {
   /* Isi dengan alamat Cloudflare Worker (lihat gigi-worker.js). Bisa juga lewat window.GIGI_ENDPOINT atau localStorage 'gichat_gigi_endpoint'. */
   var GIGI_ENDPOINT = 'https://gigi-ai.regibarero.workers.dev';
+  var GIGI_PHOTO = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiI+PHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIGZpbGw9IiMyNTYzRUIiLz48Y2lyY2xlIGN4PSIxMjgiIGN5PSIxMjgiIHI9IjExMiIgZmlsbD0iIzNCODJGNiIvPjxjaXJjbGUgY3g9IjEyOCIgY3k9IjEyOCIgcj0iOTIiIGZpbGw9IiM2MEE1RkEiIG9wYWNpdHk9Ii41NSIvPjxnIGZpbGw9IiNGRkZGRkYiPjxwYXRoIGQ9Ik01MiA1MmwzLjUgOSA5IDMuNS05IDMuNS0zLjUgOS0zLjUtOS05LTMuNSA5LTMuNXoiLz48cGF0aCBkPSJNMjA4IDg0bDIuNiA2LjQgNi40IDIuNi02LjQgMi42LTIuNiA2LjQtMi42LTYuNC02LjQtMi42IDYuNC0yLjZ6Ii8+PHBhdGggZD0iTTE5NCAxOTZsMi4yIDUuMyA1LjMgMi4yLTUuMyAyLjItMi4yIDUuMy0yLjItNS4zLTUuMy0yLjIgNS4zLTIuMnoiLz48Y2lyY2xlIGN4PSI0NCIgY3k9IjE3NiIgcj0iNCIgb3BhY2l0eT0iLjgiLz48L2c+PGVsbGlwc2UgY3g9IjEyOCIgY3k9IjIyMiIgcng9IjQ2IiByeT0iNyIgZmlsbD0iIzFENEVEOCIgb3BhY2l0eT0iLjM1Ii8+PGxpbmUgeDE9IjEyOCIgeTE9IjcyIiB4Mj0iMTI4IiB5Mj0iNDQiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxMjgiIGN5PSIzOCIgcj0iOSIgZmlsbD0iI0JGREJGRSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjQiLz48cGF0aCBkPSJNNzggOTRDNzggNjYgMTA0IDU4IDEyOCA3MkMxNTIgNTggMTc4IDY2IDE3OCA5NEMxNzggMTIwIDE2OCAxMzQgMTY2IDE2MkMxNjQgMTkwIDE1OCAyMDYgMTQ2IDIwNkMxMzQgMjA2IDEzNCAxNzIgMTI4IDE3MkMxMjIgMTcyIDEyMiAyMDYgMTEwIDIwNkM5OCAyMDYgOTIgMTkwIDkwIDE2MkM4OCAxMzQgNzggMTIwIDc4IDk0WiIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjREJFQUZFIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNOTIgOTBDOTIgNzggMTAwIDcyIDExMCA3MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjREJFQUZFIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxlbGxpcHNlIGN4PSIxMDgiIGN5PSIxMTQiIHJ4PSI3LjUiIHJ5PSIxMCIgZmlsbD0iIzBGMTcyQSIvPjxlbGxpcHNlIGN4PSIxNDgiIGN5PSIxMTQiIHJ4PSI3LjUiIHJ5PSIxMCIgZmlsbD0iIzBGMTcyQSIvPjxjaXJjbGUgY3g9IjExMSIgY3k9IjExMCIgcj0iMyIgZmlsbD0iI0ZGRkZGRiIvPjxjaXJjbGUgY3g9IjE1MSIgY3k9IjExMCIgcj0iMyIgZmlsbD0iI0ZGRkZGRiIvPjxlbGxpcHNlIGN4PSI5NCIgY3k9IjEzNCIgcng9IjkiIHJ5PSI2IiBmaWxsPSIjOTNDNUZEIiBvcGFjaXR5PSIuNzUiLz48ZWxsaXBzZSBjeD0iMTYyIiBjeT0iMTM0IiByeD0iOSIgcnk9IjYiIGZpbGw9IiM5M0M1RkQiIG9wYWNpdHk9Ii43NSIvPjxwYXRoIGQ9Ik0xMTYgMTM0UTEyOCAxNDggMTQwIDEzNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMEYxNzJBIiBzdHJva2Utd2lkdGg9IjQuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+';
   var DAILY_LIMIT = 40, CTX = 8, TIMEOUT = 20000, ID = 8800001;
   var endpoint = function () { return window.GIGI_ENDPOINT || GIGI_ENDPOINT || (function () { try { return localStorage.getItem('gichat_gigi_endpoint') || ''; } catch (e) { return ''; } })(); };
   var BADGE = '<svg class="gc-vf" width="15" height="15" viewBox="0 0 24 24" role="img" aria-label="Terverifikasi" style="flex-shrink:0;display:inline-block;vertical-align:-2px;margin-left:4px"><path fill="#2563EB" d="M12 1.8l2.4 1.7 2.9-.2 1.2 2.7 2.6 1.3-.3 2.9L22.4 12l-1.6 2.5.3 2.9-2.6 1.3-1.2 2.7-2.9-.2L12 22.2l-2.4-1.7-2.9.2-1.2-2.700-2.600-1.300.3-2.900L1.600 12l1.600-2.500-.3-2.900 2.600-1.300 1.200-2.700 2.900.2z"/><path d="M8 12.300l2.600 2.600L16.200 9.300" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   /* ---------- buat kontak ---------- */
+  var gigiChat = null, gigiRemoved = false;
+  function gigiInfo() { try { contactExtraInfo[ID] = { phone: '', bio: 'Asisten AI GiChat · mode hemat', bioDate: '' }; } catch (e) {} }
   function ensureChat() {
     var c = chatsData.find(function (x) { return x.id === ID; });
-    if (c) return c;
+    if (c) { gigiChat = c; return c; }
+    if (gigiRemoved) return null;
+    if (gigiChat) { chatsData.unshift(gigiChat); gigiInfo(); return gigiChat; }
     var now = typeof gcNow === 'function' ? gcNow() : '';
     var hi = 'Halo! Aku Gigi AI ✨ Tanya apa aja, aku jawab singkat dan langsung ke intinya.';
     c = { id: ID, name: 'Gigi AI', firstName: 'Gigi', lastName: 'AI', isCustom: true, isAI: true, lastMsg: hi, time: now, unread: 1,
-      avatarBg: 'linear-gradient(135deg,#2563EB,#7C3AED)', avatarColor: '#FFFFFF', avatarText: 'G', hasRing: false, isGroup: false,
+      avatarBg: 'linear-gradient(135deg,#2563EB,#7C3AED)', avatarColor: '#FFFFFF', avatarText: 'G', photo: GIGI_PHOTO, hasRing: false, isGroup: false,
       isFav: false, isArchived: false, isLocked: false, isMuted: false, isPinned: true, type: 'text',
       messages: [{ from: 'them', text: hi, time: now, ts: Date.now() }] };
-    chatsData.unshift(c);
-    try { contactExtraInfo[ID] = { phone: '', bio: 'Asisten AI GiChat · mode hemat', bioDate: '' }; } catch (e) {}
+    chatsData.unshift(c); gigiChat = c;
+    gigiInfo();
     return c;
   }
   ensureChat();
@@ -17846,12 +17851,27 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
     if (st && st.textContent !== 'AI · mode hemat') { st.textContent = 'AI · mode hemat'; st.style.color = 'var(--accent-blue)'; }
   }
   var rcl = window.renderChatList;
-  renderChatList = function () { var r = rcl.apply(this, arguments); try { badgeList(); } catch (e) {} return r; };
+  renderChatList = function () { try { ensureChat(); } catch (e) {} var r = rcl.apply(this, arguments); try { badgeList(); } catch (e) {} return r; };
   var rrm = window.renderRoomMessages;
   renderRoomMessages = function () { var r = rrm.apply(this, arguments); try { badgeHeader(); } catch (e) {} return r; };
   var ocr = window.openChatRoom;
   openChatRoom = function () { var r = ocr.apply(this, arguments); try { badgeHeader(); setTimeout(badgeHeader, 80); } catch (e) {} return r; };
   try { renderChatList(); } catch (e) {}
+
+  /* kalau user menghapus Gigi lewat menu, jangan dimunculkan lagi */
+  var dsc = window.deleteSelectedChat;
+  if (typeof dsc === 'function') {
+    deleteSelectedChat = function () {
+      var wasGigi = false; try { wasGigi = moreSheetChatId === ID; } catch (e) {}
+      var r = dsc.apply(this, arguments);
+      if (wasGigi) gigiRemoved = true;
+      return r;
+    };
+  }
+  /* jaring pengaman: login/logout Firebase mengosongkan chatsData */
+  setInterval(function () {
+    try { if (!gigiRemoved && !chatsData.some(function (x) { return x.id === ID; })) { ensureChat(); renderChatList(); } } catch (e) {}
+  }, 1500);
 
   /* ---------- jatah harian ---------- */
   function useQuota() {
