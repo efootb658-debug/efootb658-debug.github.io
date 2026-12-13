@@ -13417,7 +13417,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.add
     var v = vw(), nl = v.filter(function (x) { return x.l; }).length;
     sh.querySelector('.gs-vt').textContent = 'Dilihat oleh ' + v.length + (nl ? '  ·  ' + nl + ' suka' : '');
     sh.querySelector('.gs-vl').innerHTML = v.length ? v.slice().reverse().map(function (x, i) {
-      return '<div class="gs-vr" style="--i:' + i + '"><div class="avatar-circle" style="width:40px;height:40px;font-size:13px;background:' + x.bg + ';color:' + x.c + '">' + escapeHtml(x.i) + '</div>' +
+      return '<div class="gs-vr" style="--i:' + i + '"><div class="avatar-circle" style="width:40px;height:40px;font-size:13px;background:' + (avatarPhotoOf(x.u) ? 'transparent' : x.bg) + ';color:' + x.c + '">' + avatarInner(avatarPhotoOf(x.u), x.i) + '</div>' +
         '<div class="gs-vn"><b>' + escapeHtml(x.n) + '</b><span>' + hm(x.t) + '</span></div>' + (x.l ? HF : '') + '</div>';
     }).join('') : '<div class="gs-ve">Belum ada yang melihat status Anda</div>';
   }
@@ -14827,7 +14827,7 @@ if(e&&e.textContent==='Memuat...'){e.style.color='#EF4444';e.innerHTML='Tidak bi
 <script type="module" id="fbModule">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, collection, query, where, orderBy, limit, onSnapshot, serverTimestamp, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, collection, query, where, orderBy, limit, onSnapshot, serverTimestamp, deleteField, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref as sref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
 const app = initializeApp({
@@ -15053,6 +15053,10 @@ function syncReceipts(c) {
 
 function applyDoc(c, d) {
   c.members = d.members || [];
+  if (typeof d.disappear === 'string' && c.disappearingDuration !== d.disappear) {
+    const was = c.disappearingDuration; c.disappearingDuration = d.disappear;
+    if (currentRoomChat === c) { try { syncRoomPrivacyAndBlockBars(c); syncContactProfileControls(); } catch (e) {} if (was !== undefined) { const o = disappearingDurationOptions.find(x => x.value === d.disappear); showToast(d.disappear === 'off' ? 'Pesan sementara dimatikan' : 'Pesan sementara diatur ke ' + (o ? o.label : d.disappear)); } }
+  }
   c.dlv = tsMap(d.dlv); c.rd = tsMap(d.rd); c.seen = tsMap(d.seen);
   applyStatus(c); recalcUnread(c);
   renderChatList();
@@ -15299,6 +15303,7 @@ async function fbSend(c, m) {
       try { payload[k] = JSON.parse(JSON.stringify(m[k])); } catch (e) {}
     }
     if (payload.kind === 'text') delete payload.kind;
+    { const _e = expFor(c); if (_e) payload.exp = _e; }
     if (m.replyTo) payload.replyTo = buildReply(c, m.replyTo);
     if (m.blob || (m.url && !String(m.url).startsWith('blob:'))) await attachMedia(c, m, payload);
     if (JSON.stringify(Object.assign({}, payload, { createdAt: 0 })).length > 980000) throw new Error('Ukuran terlalu besar');
@@ -15346,6 +15351,20 @@ function refresh(c, incoming) {
   }
 }
 
+/* ===== Pesan sementara: pesan baru diberi waktu hangus (exp) sesuai timer chat; yang lewat waktu dihapus ===== */
+const DUR_MS = { '24h': 864e5, '7d': 6048e5, '90d': 7776e6 };
+function expFor(c) { const k = c && c.disappearingDuration; return DUR_MS[k] ? Date.now() + DUR_MS[k] : 0; }
+window.gcExpFor = expFor;
+window.gcSetDisappear = (c, v) => { if (c && c.fbId) updateDoc(doc(db, 'chats', c.fbId), { disappear: v }).catch(() => showToast('Timer gagal disinkronkan ke lawan bicara')); };
+function dropExpired(c) {
+  const now = Date.now(), dead = (c.fbMsgs || []).filter(x => x.exp && x.exp <= now);
+  if (!dead.length) return false;
+  c.fbMsgs = c.fbMsgs.filter(x => !(x.exp && x.exp <= now));
+  dead.forEach(x => { if (x.id && !String(x.id).startsWith('tmp')) deleteDoc(doc(db, 'chats', c.fbId, 'messages', x.id)).catch(() => {}); });
+  return true;
+}
+setInterval(() => { try { chatsData.forEach(c => { if (c.fbId && dropExpired(c)) refresh(c); }); } catch (e) {} }, 5000);
+
 function watchMessages(c) {
   let first = true;
   unsubs.push(onSnapshot(query(collection(db, 'chats', c.fbId, 'messages'), orderBy('createdAt', 'asc'), limit(200)), s => {
@@ -15365,6 +15384,7 @@ function watchMessages(c) {
       if (m.deleted) { r.deleted = true; r.text = 'Pesan ini telah dihapus'; ['kind', 'url', 'stk', 'react', 'replyTo', 'edited', 'viewOnce', 'starred', 'sharedPost'].forEach(k => delete r[k]); }
       return r;
     });
+    dropExpired(c);
     refresh(c, incoming);
   }, e => console.warn('messages', e)));
 }
@@ -15417,6 +15437,7 @@ window.sendRoomMessage = function () {
   }
 
   const payload = { from: me.uid, kind: 'text', text: txt.slice(0, 4000), createdAt: serverTimestamp() };
+  { const _e = expFor(c); if (_e) payload.exp = _e; }
   const dec = window.gmDecorateOutgoing ? window.gmDecorateOutgoing({}) : {};
   if (dec.replyTo) {
     const orig = c.messages.find(x => x.ts === dec.replyTo.ts);
@@ -15702,7 +15723,9 @@ window.gcOpenNewChat = async function () {
     const other = u.data().uid;
     if (other === me.uid) return showToast('Itu username kamu sendiri');
     const members = [me.uid, other].sort(), id = members.join('_');
-    await setDoc(doc(db, 'chats', id), { type: 'direct', members, createdAt: serverTimestamp() }, { merge: true });
+    const _ex = await getDoc(doc(db, 'chats', id)), _body = { type: 'direct', members, createdAt: serverTimestamp() };
+    if (!_ex.exists()) { const _dm = { '24 Hours': '24h', '7 Days': '7d', '90 Days': '90d' }[privacyState.defaultTimer]; if (_dm) _body.disappear = _dm; }
+    await setDoc(doc(db, 'chats', id), _body, { merge: true });
     for (let i = 0; i < 20 && !byFb.get(id); i++) await new Promise(r => setTimeout(r, 150));
     const c = byFb.get(id); if (c) openChatRoom(c.id);
   } catch (e) { showToast('Gagal membuat obrolan'); console.warn(e); }
@@ -16854,7 +16877,12 @@ setInterval(() => {
   window.gcShareMode = 'contacts';
   window.gcShareLabel = function (m) { return LABEL[m] || LABEL.contacts; };
   function chip() { var c = document.getElementById('gcShareChip'); if (c) c.textContent = 'Bagikan: ' + LABEL[window.gcShareMode]; }
-  window.gcCycleDraftShare = function () { window.gcShareMode = next(window.gcShareMode); chip(); };
+  window.gcCycleDraftShare = function () {
+    if (!window.gcPickSheet) { window.gcShareMode = next(window.gcShareMode); chip(); return; }
+    gcPickSheet({ title: 'Bagikan postingan', label: 'Siapa yang bisa membagikan postingan ini ke chat', current: window.gcShareMode,
+      opts: [['contacts', LABEL.contacts], ['public', LABEL.public], ['none', LABEL.none]],
+      onPick: function (v) { window.gcShareMode = v; chip(); } });
+  };
   var pub = window.publishFeedPost;
   window.publishFeedPost = function () {
     var before = feedPosts[0], r = pub.apply(this, arguments);
@@ -16881,10 +16909,17 @@ onAuthStateChanged(auth, u => {
 });
 
 /* ---------- pemilik ganti privasi ---------- */
-window.gcCycleShare = async function (id) {
+window.gcCycleShare = async function (id, to) {
   const p = feedPosts.find(x => x.id === id); if (!p || !p.fid || !p.mine) return;
+  if (!to && window.gcPickSheet) {
+    feedMenuId = null; renderFeedPosts();
+    gcPickSheet({ title: 'Bagikan postingan', label: 'Siapa yang bisa membagikan postingan ini ke chat', current: p.share || 'contacts',
+      opts: [['contacts', gcShareLabel('contacts')], ['public', gcShareLabel('public')], ['none', gcShareLabel('none')]],
+      onPick: v => window.gcCycleShare(id, v) });
+    return;
+  }
   const order = ['contacts', 'public', 'none'], old = p.share || 'contacts';
-  p.share = order[(order.indexOf(old) + 1) % 3]; feedMenuId = null; renderFeedPosts();
+  p.share = (to && order.indexOf(to) > -1) ? to : order[(order.indexOf(old) + 1) % 3]; feedMenuId = null; renderFeedPosts();
   try { await updateDoc(doc(db, 'posts', p.fid), { share: p.share }); toast('Bagikan: ' + gcShareLabel(p.share)); }
   catch (e) { p.share = old; renderFeedPosts(); toast('Privasi gagal disimpan'); }
 };
@@ -16918,7 +16953,7 @@ window.sharePostItem = function (id) {
     const me = uid;
     const res = await Promise.allSettled([...picked].map(async i => {
       const c = list[i];
-      await addDoc(collection(db, 'chats', c.fbId, 'messages'), { from: me, text: '📌 Postingan', sharedPost: p.fid, createdAt: serverTimestamp() });
+      await addDoc(collection(db, 'chats', c.fbId, 'messages'), Object.assign({ from: me, text: '📌 Postingan', sharedPost: p.fid, createdAt: serverTimestamp() }, (window.gcExpFor && window.gcExpFor(c)) ? { exp: window.gcExpFor(c) } : {}));
       updateDoc(doc(db, 'chats', c.fbId), { lastMessage: '📌 Postingan', lastAt: serverTimestamp() }).catch(() => {});
     }));
     const ok = res.filter(r => r.status === 'fulfilled').length;
@@ -17390,6 +17425,7 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
 #gcPrivSheet .opt{width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;background:none;color:var(--text-strong);font-size:15px;font-weight:500;text-align:left;transition:background-color .15s ease;}
 #gcPrivSheet .opt+.opt{border-top:.5px solid var(--border-light);}
 #gcPrivSheet .opt:active{background:var(--accent-blue-soft);}
+#gcPrivSheet .opt.dis{opacity:.4;pointer-events:none;}
 #gcPrivSheet .opt span{flex:1;}
 #gcPrivSheet .opt i{width:22px;height:22px;flex-shrink:0;border-radius:999px;border:2px solid var(--text-muted);display:flex;align-items:center;justify-content:center;transition:border-color .2s ease,background-color .2s ease;}
 #gcPrivSheet .opt i::after{content:"";width:10px;height:10px;border-radius:999px;background:#fff;transform:scale(0);transition:transform .22s cubic-bezier(.34,1.56,.64,1);}
@@ -17398,6 +17434,18 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
 #gcPrivSheet .note{font-size:12.5px;line-height:1.45;color:var(--text-secondary);padding:10px 6px 2px;}
 #gcPrivSheet .done{margin-top:10px;padding:13px;border:none;border-radius:999px;background:var(--accent-blue);color:#fff;font-weight:700;font-size:15px;flex-shrink:0;}
 </style>
+<script id="gcDisappearSyncJs">
+/* timer pesan sementara per chat ikut disimpan ke dokumen chat supaya berlaku untuk kedua pihak */
+(function () {
+  var orig = window.setContactDisappearingDuration;
+  if (typeof orig !== 'function') return;
+  window.setContactDisappearingDuration = function (val) {
+    var c = currentRoomChat, r = orig.apply(this, arguments);
+    try { if (c && c.fbId && window.gcSetDisappear) window.gcSetDisappear(c, val); } catch (e) {}
+    return r;
+  };
+})();
+</script>
 <script id="gcFixPrivGlassJs">
 (function () {
   /* ---------- Slider transparansi dock ---------- */
@@ -17419,7 +17467,7 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
   appearanceState.dockGlassLevel = lv;
 
   /* ---------- Privasi: pilih siapa yang boleh melihat ---------- */
-  var KEY = 'gichat_privacy_v1', KEYS = ['lastSeen', 'profilePic', 'about', 'links', 'groups', 'status'];
+  var KEY = 'gichat_privacy_v1', KEYS = ['lastSeen', 'profilePic', 'about', 'links', 'groups', 'status', 'defaultTimer'];
   var WHO = ['Everyone', 'My contacts', 'Nobody'];
   var CFG = {
     lastSeen: { title: 'Last seen & online', secs: [
@@ -17430,7 +17478,9 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
     about: { title: 'About', secs: [{ id: 'v', label: 'Siapa yang bisa melihat info Tentang saya', opts: WHO }] },
     links: { title: 'Links', secs: [{ id: 'v', label: 'Siapa yang bisa melihat tautan profil saya', opts: WHO }] },
     groups: { title: 'Groups', secs: [{ id: 'v', label: 'Siapa yang bisa menambahkan saya ke grup', opts: ['Everyone', 'My contacts'] }] },
-    status: { title: 'Status', secs: [{ id: 'v', label: 'Siapa yang bisa melihat status saya', opts: ['My contacts', 'Everyone', 'Nobody'] }] }
+    status: { title: 'Status', secs: [{ id: 'v', label: 'Siapa yang bisa melihat status saya', opts: ['My contacts', 'Everyone', 'Nobody'] }] },
+    defaultTimer: { title: 'Default message timer', secs: [{ id: 'v', label: 'Timer pesan menghilang bawaan', opts: ['Off', '24 Hours', '7 Days', '90 Days'] }] },
+    liveLocation: { title: 'Live location', secs: [{ id: 'v', label: 'Berbagi lokasi langsung', opts: ['None', '1 chat aktif'], disabled: ['1 chat aktif'] }], note: 'Lokasi langsung dimulai dari chat. Di sini Anda hanya bisa menghentikannya (pilih None).' }
   };
   function saveP() { try { var o = {}; KEYS.forEach(function (k) { o[k] = privacyState[k]; }); localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
   try { var sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv) KEYS.forEach(function (k) { if (typeof sv[k] === 'string') privacyState[k] = sv[k]; }); } catch (e) {}
@@ -17452,7 +17502,7 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
     sheet.querySelector('.body').innerHTML = cfg.secs.map(function (sc) {
       var cur = getVal(key, sc.id);
       return '<div class="sec">' + esc(sc.label) + '</div><div class="grp">' + sc.opts.map(function (o) {
-        return '<button type="button" class="opt' + (o === cur ? ' on' : '') + '" data-sid="' + sc.id + '" data-val="' + esc(o) + '"><span>' + esc(o) + '</span><i></i></button>';
+        return '<button type="button" class="opt' + (o === cur ? ' on' : '') + (sc.disabled && sc.disabled.indexOf(o) > -1 ? ' dis' : '') + '" data-sid="' + sc.id + '" data-val="' + esc(o) + '"><span>' + esc(o) + '</span><i></i></button>';
       }).join('') + '</div>';
     }).join('') + (cfg.note ? '<div class="note">' + esc(cfg.note) + '</div>' : '');
   }
@@ -17483,6 +17533,25 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
     if (el) { var a = getVal('lastSeen', 'seen'), b = getVal('lastSeen', 'online'); el.textContent = (b === 'Same as last seen' || b === a) ? a : a + ' · Online: ' + b; }
     return r;
   };
+  window.gcPickSheet = function (o) {
+    var old = document.getElementById('gcPrivSheet'); if (old) old.remove();
+    var el = document.createElement('div'); el.id = 'gcPrivSheet';
+    el.innerHTML = '<div class="box"><div class="grab"></div><div class="ttl">' + esc(o.title) + '</div><div class="body no-scrollbar"></div><button type="button" class="tactile done">Selesai</button></div>';
+    var cur = o.current;
+    function draw() {
+      el.querySelector('.body').innerHTML = (o.label ? '<div class="sec">' + esc(o.label) + '</div>' : '') + '<div class="grp">' + o.opts.map(function (q) {
+        return '<button type="button" class="opt' + (q[0] === cur ? ' on' : '') + '" data-val="' + esc(q[0]) + '"><span>' + esc(q[1]) + '</span><i></i></button>';
+      }).join('') + '</div>' + (o.note ? '<div class="note">' + esc(o.note) + '</div>' : '');
+    }
+    el.addEventListener('click', function (e) {
+      if (e.target === el || e.target.closest('.done')) return closeSheet();
+      var b = e.target.closest('.opt'); if (!b) return;
+      cur = b.dataset.val; draw(); try { o.onPick(cur); } catch (x) {} setTimeout(closeSheet, 260);
+    });
+    (document.getElementById('appShell') || document.body).appendChild(el); draw();
+  };
+  window.cycleDefaultMessageTimer = function () { window.openPrivacyAudiencePicker('defaultTimer'); };
+  window.togglePrivacyLiveLocation = function () { window.openPrivacyAudiencePicker('liveLocation'); };
   window.updatePrivacySummaryUI();
 })();
 </script>
@@ -17629,39 +17698,57 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
 })();
 </script>
 <style id="gcDockAutoHideCss">
-.dock-wrapper{transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .3s ease;will-change:transform;}
-.dock-wrapper.gc-dock-hide{transform:translateY(calc(100% + 48px + env(safe-area-inset-bottom,0px)));opacity:0;}
+.dock-wrapper{transform:translateY(var(--gc-doff,0px));opacity:var(--gc-dop,1);transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .35s ease;will-change:transform;}
+.dock-wrapper.gc-dock-live{transition:none;}
 .dock-wrapper.gc-dock-hide .liquid-glass-dock,.dock-wrapper.gc-dock-hide .dock-btn{pointer-events:none !important;}
 @media (prefers-reduced-motion:reduce){.dock-wrapper{transition-duration:.01s;}}
 </style>
 <script id="gcDockAutoHideJs">
-/* Tab Beranda: scroll ke bawah = dock sembunyi, scroll ke atas = dock muncul lagi (seperti Threads). */
+/* Tab Beranda: dock ikut bergerak mengikuti scroll (turun saat scroll ke bawah, naik saat scroll ke atas).
+   Saat jari ditahan, dock diam di posisinya; setelah berhenti / jari dilepas, dock menempel penuh (hilang atau muncul) dengan animasi halus. */
 (function () {
-  var hidden = false, lastY = null, acc = 0;
+  var off = 0, H = 0, lastY = null, lastDir = 0, touching = false, timer = null, hiddenNow = false;
   function wrap() { return document.querySelector('.dock-wrapper'); }
-  function set(h) {
-    if (h === hidden) return;
-    hidden = h;
-    var w = wrap(); if (w) w.classList.toggle('gc-dock-hide', h);
+  function measure() { var w = wrap(); H = w ? w.offsetHeight + 44 : 120; }
+  function apply(live) {
+    var w = wrap(); if (!w) return;
+    w.classList.toggle('gc-dock-live', !!live);
+    w.style.setProperty('--gc-doff', off.toFixed(1) + 'px');
+    w.style.setProperty('--gc-dop', (1 - 0.9 * (off / (H || 1))).toFixed(3));
+    var hid = off > H * 0.6; if (hid !== hiddenNow) { hiddenNow = hid; w.classList.toggle('gc-dock-hide', hid); }
   }
-  window.gcDockShow = function () { lastY = null; acc = 0; set(false); };
   function homeVisible() { var t = document.getElementById('tab-home'); return !!t && !t.classList.contains('hidden'); }
+  function settle() {
+    if (touching) return;
+    var page = document.querySelector('#tab-home .fd-page'), y = page ? page.scrollTop : 0;
+    var hide = y > 24 && lastDir > 0 && off > H * 0.22;
+    off = hide ? H : 0;
+    apply(false);
+  }
+  function arm(ms) { clearTimeout(timer); timer = setTimeout(settle, ms); }
+  window.gcDockShow = function () { lastY = null; lastDir = 0; off = 0; apply(false); };
   document.addEventListener('scroll', function (e) {
     var el = e.target;
     if (!el || !el.classList || !el.classList.contains('fd-page')) return;
-    if (!homeVisible()) { set(false); return; }
+    if (!homeVisible()) { if (off) window.gcDockShow(); return; }
     var y = el.scrollTop, max = el.scrollHeight - el.clientHeight;
-    if (lastY === null) { lastY = y; return; }
+    if (lastY === null) { lastY = y; measure(); return; }
     var d = y - lastY; lastY = y;
-    if (y <= 24) { acc = 0; set(false); return; }            /* di paling atas */
-    if (y < 0 || y > max) return;                              /* abaikan pantulan (rubber-band) */
-    if ((d > 0) !== (acc > 0)) acc = 0;                        /* arah berubah: hitung ulang */
-    acc += d;
-    if (acc > 14) set(true);                                   /* turun -> sembunyi */
-    else if (acc < -8) set(false);                             /* naik -> muncul */
+    if (y < 0 || y > max) return;                       /* abaikan pantulan karet iOS */
+    if (!H) measure();
+    if (d) lastDir = d > 0 ? 1 : -1;
+    off = Math.min(H, Math.max(0, off + d));
+    if (y <= 0) off = 0;
+    apply(true);
+    arm(touching ? 4000 : 140);
   }, { passive: true, capture: true });
-  /* aman: dock selalu muncul lagi kalau keluar dari Beranda atau panel lain terbuka */
-  setInterval(function () { if (hidden && !homeVisible()) set(false); }, 600);
+  function inFeed(t) { return t && t.closest && t.closest('#tab-home .fd-page'); }
+  document.addEventListener('touchstart', function (e) { if (inFeed(e.target)) { touching = true; measure(); clearTimeout(timer); } }, { passive: true, capture: true });
+  function end() { if (!touching) return; touching = false; arm(160); }
+  document.addEventListener('touchend', end, { passive: true, capture: true });
+  document.addEventListener('touchcancel', end, { passive: true, capture: true });
+  window.addEventListener('resize', function () { measure(); });
+  setInterval(function () { if (off && !homeVisible()) window.gcDockShow(); }, 600);
 })();
 </script>
 <style id="gcClearGlassCss">
@@ -17691,12 +17778,11 @@ html.gc-kb-open #chatRoomFooter{padding-bottom:8px !important;}
 #appShell.dark-theme .liquid-glass-dock::before,#appShell.dark-theme .liquid-pill-indicator::before{
   box-shadow:inset 0 1.5px 1px rgba(255,255,255,.34),inset 0 -5px 10px -6px rgba(255,255,255,.22),inset 0 0 18px rgba(255,255,255,.06);
 }
-/* tepi: kilau putih + pinggir pelangi tipis */
+/* tepi: kilau putih tipis (tanpa warna) */
 .liquid-glass-dock::after,.liquid-pill-indicator::after{
   content:"";position:absolute;inset:0;border-radius:inherit;padding:1.3px;pointer-events:none;
   background:
-    linear-gradient(135deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,0) 32%,rgba(255,255,255,0) 66%,rgba(255,255,255,.75) 100%),
-    conic-gradient(from 200deg,rgba(255,70,150,.55),rgba(70,200,255,.55) 25%,rgba(255,225,90,.45) 50%,rgba(150,110,255,.5) 75%,rgba(255,70,150,.55));
+    linear-gradient(135deg,rgba(255,255,255,.9) 0%,rgba(255,255,255,0) 32%,rgba(255,255,255,0) 66%,rgba(255,255,255,.65) 100%);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
   opacity:calc(.55 + (1 - var(--gc-dg,.3))*.45);
