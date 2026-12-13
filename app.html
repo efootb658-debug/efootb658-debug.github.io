@@ -15454,14 +15454,14 @@ setInterval(() => { try { chatsData.forEach(c => { if (c.fbId && dropExpired(c))
 
 function watchMessages(c) {
   let first = true;
-  unsubs.push(onSnapshot(query(collection(db, 'chats', c.fbId, 'messages'), orderBy('createdAt', 'asc'), limit(200)), s => {
+  unsubs.push(onSnapshot(query(collection(db, 'chats', c.fbId, 'messages'), orderBy('createdAt', 'desc'), limit(200)), s => {
     const prev = new Map(c.fbMsgs.map(x => [x.id, x]));
     const incoming = [];
     if (!first) s.docChanges().forEach(ch => {
       if (ch.type === 'added') { const dd = ch.doc.data(); if (dd.from !== me.uid && !ch.doc.metadata.hasPendingWrites) incoming.push(dd); }
     });
     first = false;
-    c.fbMsgs = s.docs.map(x => {
+    c.fbMsgs = s.docs.slice().reverse().map(x => {   /* desc+limit = 200 pesan TERBARU; dibalik biar urut lama->baru */
       const m = x.data({ serverTimestamps: 'estimate' }), t = m.createdAt ? m.createdAt.toDate() : new Date(), o = prev.get(x.id);
       const r = { id: x.id, uid: m.from, from: m.from === me.uid ? 'me' : 'them', text: m.text || '', time: hhmm(t), ts: t.getTime(), pending: x.metadata.hasPendingWrites, cid: m.cid };
       for (const k in m) { if (MAP_SKIP.has(k)) continue; if (k === 'kind' && m[k] === 'text') continue; r[k] = m[k]; }
