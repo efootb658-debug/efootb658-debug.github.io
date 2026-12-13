@@ -15351,7 +15351,8 @@ async function fbSend(c, m) {
     if (m.replyTo) payload.replyTo = buildReply(c, m.replyTo);
     if (m.blob || (m.url && !String(m.url).startsWith('blob:'))) await attachMedia(c, m, payload);
     if (JSON.stringify(Object.assign({}, payload, { createdAt: 0 })).length > 980000) throw new Error('Ukuran terlalu besar');
-    await addDoc(collection(db, 'chats', c.fbId, 'messages'), payload);
+    const sent = await addDoc(collection(db, 'chats', c.fbId, 'messages'), payload);
+    if (window.gcSendPush) window.gcSendPush({ chatId: c.fbId, messageId: sent.id });
     updateDoc(doc(db, 'chats', c.fbId), { lastMessage: lastLabel(m).slice(0, 80), lastAt: serverTimestamp() }).catch(() => {});
   } catch (e) {
     console.warn('send', e);
@@ -15490,6 +15491,7 @@ window.sendRoomMessage = function () {
   inp.value = ''; gcSyncComposer();
   window.__gcForceBottom = true;
   addDoc(collection(db, 'chats', c.fbId, 'messages'), payload)
+    .then(sent => { if (window.gcSendPush) window.gcSendPush({ chatId: c.fbId, messageId: sent.id }); })
     .then(() => updateDoc(doc(db, 'chats', c.fbId), { lastMessage: txt.slice(0, 80), lastAt: serverTimestamp() }))
     .catch(e => { showToast('Pesan gagal terkirim'); console.warn(e); });
 };
@@ -15635,6 +15637,7 @@ async function startReal(c, video) {
     local.getTracks().forEach(t => pc.addTrack(t, local));
     const offer = await pc.createOffer();
     await setDoc(g.ref, { caller: me.uid, callerName: me.displayName, callee: other, chatId: c.fbId, video: !!g.video, status: 'ringing', offer: { type: offer.type, sdp: offer.sdp }, createdAt: serverTimestamp() });
+    if (window.gcSendPush) window.gcSendPush({ callId: g.ref.id });
     await pc.setLocalDescription(offer);
     if (gcCall !== g) return;
     ftStatus(video ? 'Panggilan video • Berdering...' : 'Berdering...');
@@ -16210,6 +16213,16 @@ const VAPID_KEY = 'BG1148DxvnemRcAjd-aQr5Ac36O-ibI7qgmlf8esrs5h2Aorls8kAhDE3vByT
 
 let app, auth, db, uid = null, busy = false, doneKey = '';
 try { app = getApp(); auth = getAuth(app); db = getFirestore(app); } catch (e) { console.warn('[push] Firebase belum siap', e); }
+
+const PUSH_API = 'https://gichat-push.regibarero.workers.dev';
+window.gcSendPush = async function (data) {
+  try {
+    const u = auth && auth.currentUser; if (!u) return;
+    await fetch(PUSH_API, { method: 'POST', keepalive: true,
+      headers: { Authorization: 'Bearer ' + await u.getIdToken(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(data) });
+  } catch (e) { console.warn('[push]', e); }
+};
 
 function swReady() {
   return Promise.race([
