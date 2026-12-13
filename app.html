@@ -16221,12 +16221,15 @@ try { app = getApp(); auth = getAuth(app); db = getFirestore(app); } catch (e) {
 
 const PUSH_API = 'https://gichat-push.regibarero.workers.dev';
 window.gcSendPush = async function (data) {
+  /* SEMENTARA (cek bug notif): hasil kirim ditampilkan di HP pengirim */
+  const lapor = t => { try { showToast(t); } catch (e) {} console.warn('[push]', t); };
   try {
-    const u = auth && auth.currentUser; if (!u) return;
-    await fetch(PUSH_API, { method: 'POST', keepalive: true,
+    const u = auth && auth.currentUser; if (!u) return lapor('Notif: belum login');
+    const r = await fetch(PUSH_API, { method: 'POST', keepalive: true,
       headers: { Authorization: 'Bearer ' + await u.getIdToken(), 'Content-Type': 'application/json' },
       body: JSON.stringify(data) });
-  } catch (e) { console.warn('[push]', e); }
+    lapor('Notif ' + r.status + ' ' + (await r.text()).slice(0, 80));
+  } catch (e) { lapor('Notif gagal: ' + e.message); }
 };
 
 function swReady() {
