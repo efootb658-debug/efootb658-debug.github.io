@@ -43,7 +43,7 @@ document.documentElement.style.backgroundColor=c;})();</script>
   <!-- ===== DATA APLIKASI & DEVELOPER (ubah di sini, otomatis dipakai di Help Center & header) ===== -->
   <script id="gcAppConfig">
     window.GICHAT = {
-      version:   '0.0.1 Alpha',
+      version:   '0.0.3 Alpha',
       developer: 'Egi',
       email:     'regibarero@gmail.com',
       instagram: 'rgifly'
@@ -14854,7 +14854,7 @@ if(e&&e.textContent==='Memuat...'){e.style.color='#EF4444';e.innerHTML='Tidak bi
 <script type="module" id="fbModule">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, deleteUser, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, collection, query, where, orderBy, limit, onSnapshot, serverTimestamp, deleteField, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentSingleTabManager, doc, getDoc, setDoc, addDoc, updateDoc, collection, query, where, orderBy, limit, onSnapshot, serverTimestamp, deleteField, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref as sref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
 const app = initializeApp({
@@ -14865,7 +14865,9 @@ const app = initializeApp({
   messagingSenderId: "252245729354",
   appId: "1:252245729354:web:0ccb825f42502c3f81c6b3"
 });
-const auth = getAuth(app), db = getFirestore(app), storage = getStorage(app);
+const auth = getAuth(app), storage = getStorage(app);
+/* Cache lokal permanen: tutup lalu buka lagi, daftar chat & pesan langsung tampil dari perangkat (seperti WA), jaringan menyusul. */
+let db; try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) }); } catch (e) { console.warn('[cache]', e); db = getFirestore(app); }
 const $ = id => document.getElementById(id);
 let signup = false, busy = false, me = null, unsubs = [];
 const byFb = new Map(), names = new Map();
@@ -14960,7 +14962,8 @@ async function start(u) {
     $('fbForm').style.display = ''; $('fbAuth').classList.remove('off');
     return;
   }
-  if (!snap || !snap.exists()) { say('Profil tidak ditemukan. Daftar ulang dengan email lain.'); await signOut(auth); return; }
+  if (!snap) { say('Koneksi bermasalah, mencoba lagi...'); setTimeout(() => { if (auth.currentUser) start(auth.currentUser); }, 2500); return; }   /* gagal jaringan != akun hilang: jangan logout */
+  if (!snap.exists()) { say('Profil tidak ditemukan. Daftar ulang dengan email lain.'); await signOut(auth); return; }
   stop();
   me = { uid: u.uid, ...snap.data() };
   window.__gcUid = u.uid;
@@ -15453,8 +15456,10 @@ function dropExpired(c) {
 setInterval(() => { try { chatsData.forEach(c => { if (c.fbId && dropExpired(c)) refresh(c); }); } catch (e) {} }, 5000);
 
 function watchMessages(c) {
-  let first = true;
+  let first = true, dbgFull = false;
   unsubs.push(onSnapshot(query(collection(db, 'chats', c.fbId, 'messages'), orderBy('createdAt', 'desc'), limit(200)), s => {
+    /* SEMENTARA: penanda versi baru aktif + chat yang sudah penuh 200 pesan */
+    if (s.size >= 200 && !dbgFull) { dbgFull = true; try { showToast('v0.0.3: ' + (c.name || 'chat') + ' penuh 200, tampil 200 TERBARU'); } catch (e) {} }
     const prev = new Map(c.fbMsgs.map(x => [x.id, x]));
     const incoming = [];
     if (!first) s.docChanges().forEach(ch => {
@@ -15473,7 +15478,7 @@ function watchMessages(c) {
     });
     dropExpired(c);
     refresh(c, incoming);
-  }, e => console.warn('messages', e)));
+  }, e => { console.warn('messages', e); try { showToast('Pesan error: ' + (e.code || e.message)); } catch (x) {} }));
 }
 
 /* render ulang tanpa menarik scroll ke bawah kalau lagi baca atas, dan tunda saat sedang geser-balas */
