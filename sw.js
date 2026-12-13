@@ -1,5 +1,5 @@
 // Naikkan nomor VERSI setiap kali app.html diperbarui agar pengguna mendapat versi baru.
-const VERSI = 'gichat-v6';
+const VERSI = 'gichat-v7';
 const INTI = ['./', './app.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

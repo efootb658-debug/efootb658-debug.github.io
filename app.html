@@ -3639,6 +3639,10 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
   textarea, select { font-size: 16px !important; }
 }
 </style>
+<style id="gcIosFullH">
+/* iPhone (ikon Home Screen): halaman kependekan setinggi status bar, sisa strip kosong di bawah. 100vh memaksa penuh. */
+@media (orientation:portrait){html.gc-ios-sa,html.gc-ios-sa body{height:100vh;min-height:100vh}}
+</style>
 </head>
 <body>
 <div id="gcTopTint" aria-hidden="true"></div>
