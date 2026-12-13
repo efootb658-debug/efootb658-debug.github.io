@@ -1,5 +1,5 @@
 // Naikkan nomor VERSI setiap kali app.html diperbarui agar pengguna mendapat versi baru.
-const VERSI = 'gichat-v5';
+const VERSI = 'gichat-v6';
 const INTI = ['./', './app.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -34,7 +34,9 @@ self.addEventListener('push', e => {
     if (!ios && ws.some(w => w.visibilityState === 'visible')) return;
     return self.registration.showNotification(d.title || 'GiChat', {
       body: d.body || 'Pesan baru', icon: 'icons/icon-192.png',
-      tag: d.chatId || 'gichat', renotify: true, data: { chatId: d.chatId || '' }
+      data: { chatId: d.chatId || '' },
+      // iPhone: tanpa tag, supaya tiap pesan jadi notifikasi baru dan tetap berbunyi
+      ...(ios ? {} : { tag: d.chatId || 'gichat', renotify: true })
     });
   }));
 });
