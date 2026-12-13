@@ -43,7 +43,7 @@ document.documentElement.style.backgroundColor=c;})();</script>
   <!-- ===== DATA APLIKASI & DEVELOPER (ubah di sini, otomatis dipakai di Help Center & header) ===== -->
   <script id="gcAppConfig">
     window.GICHAT = {
-      version:   '0.0.4 Alpha',
+      version:   '0.0.5 Alpha',
       developer: 'Egi',
       email:     'regibarero@gmail.com',
       instagram: 'rgifly'
@@ -10335,7 +10335,7 @@ body.gc-lang-swap #appShell{animation:gcLangFade .35s ease;}
       if (n.sound) gsPlayTone((chat && chat.customSound) || n.tone);
       if (n.vibrate && navigator.vibrate) navigator.vibrate(kind === 'call' ? [300, 150, 300] : [120]);
       if (n.banner) gsShowBanner(chat, title, body, kind);
-      if ('Notification' in window && Notification.permission === 'granted' && (document.hidden || !n.banner)) {
+      if (!window.__gcPushOn && 'Notification' in window && Notification.permission === 'granted' && (document.hidden || !n.banner)) {
         try { new Notification(title, { body }); } catch (e) {}
       }
       return null;
@@ -15459,7 +15459,7 @@ function watchMessages(c) {
   let first = true, dbgFull = false;
   unsubs.push(onSnapshot(query(collection(db, 'chats', c.fbId, 'messages'), orderBy('createdAt', 'desc'), limit(200)), s => {
     /* SEMENTARA: penanda versi baru aktif + chat yang sudah penuh 200 pesan */
-    if (s.size >= 200 && !dbgFull) { dbgFull = true; try { showToast('v0.0.4: ' + (c.name || 'chat') + ' penuh 200, tampil 200 TERBARU'); } catch (e) {} }
+    if (s.size >= 200 && !dbgFull) { dbgFull = true; try { showToast('v0.0.5: ' + (c.name || 'chat') + ' penuh 200, tampil 200 TERBARU'); } catch (e) {} }
     const prev = new Map(c.fbMsgs.map(x => [x.id, x]));
     const incoming = [];
     if (!first) s.docChanges().forEach(ch => {
@@ -15787,7 +15787,7 @@ function showIncoming(id, d) {
   if (tapped) { window.__gcNotifTap = null; tryAutoAnswer(id); }   /* sudah diangkat lewat notifikasi: jangan berdering lagi */
   else { ring(); ringIv = setInterval(ring, 2600); }
   incomingTo = setTimeout(() => { if (incomingId === id) { const dd = incomingData; hideIncoming(); if (dd) gcCallLogInstant(gcCallChat(dd.callerName, dd.chatId), { video: !!dd.video, state: 'missed' }); } }, 45000);
-  try { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification(nm, { body: d.video ? 'Panggilan video masuk' : 'Panggilan suara masuk' }); } catch (e) {}
+  try { if (!window.__gcPushOn && document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification(nm, { body: d.video ? 'Panggilan video masuk' : 'Panggilan suara masuk' }); } catch (e) {}
 }
 async function canAutoAnswer(video) {
   try {
@@ -16295,6 +16295,7 @@ async function register() {
     const reg = await swReady();
     const token = await getToken(getMessaging(app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
     if (!token) return cek('token kosong');
+    window.__gcPushOn = true;   /* push server aktif di perangkat ini: jangan buat notif lokal ganda */
     const key = uid + '|' + token;
     if (doneKey === key) return;
     await setDoc(doc(db, 'fcmTokens', token), {
