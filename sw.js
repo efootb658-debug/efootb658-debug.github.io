@@ -1,5 +1,5 @@
 // Naikkan nomor VERSI setiap kali app.html diperbarui agar pengguna mendapat versi baru.
-const VERSI = 'gichat-v10';
+const VERSI = 'gichat-v11';
 const INTI = ['./', './app.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -42,6 +42,8 @@ self.addEventListener('push', e => {
   const ios = /iPhone|iPad/.test(self.navigator.userAgent);
   const opsi = { body: d.body || 'Pesan baru', icon: 'icons/icon-192.png', data: { chatId: d.chatId || '' } };
   catat('rx');
+  /* kabari halaman yang sedang hidup: push ini sudah ditangani server, jangan buat notif lokal ganda */
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => ws.forEach(w => w.postMessage({ type: 'gc-push', chatId: d.chatId || '' }))).catch(() => {}));
   const tampil = () => self.registration.showNotification(d.title || 'GiChat', opsi)
     .then(() => catat('shown'), err => { catat('err', String(err && err.message || err)); throw err; });
   // iPhone: tampilkan LANGSUNG tanpa menunggu apa pun, dan tanpa tag
